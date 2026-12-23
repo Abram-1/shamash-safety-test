@@ -70,6 +70,70 @@ $('enroll').onclick=async()=>{
  }catch(e){if(ticket===epoch)say(e?.name==='InvalidStateError'?'На этом устройстве отпечаток уже подключён.':cancelled(e)?'Подключение отменено. Отпечаток не подключён.':'Подключить отпечаток не удалось.')}
  finally{$('enroll').disabled=false}
 }
+// QR code, version 6, level L, byte mode: up to 134 bytes. Returns a 41x41 matrix of booleans.
+function qrMatrix(text,mask=2){
+ const N=41,DATA=136,BLOCK=68,EC=18,input=new TextEncoder().encode(text)
+ if(input.length>134)throw Error('QR_TOO_LONG')
+ const bits=[],put=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push(v>>i&1)}
+ put(4,4);put(input.length,8);for(const b of input)put(b,8)
+ put(0,Math.min(4,DATA*8-bits.length));while(bits.length%8)bits.push(0)
+ const bytes=[];for(let i=0;i<bits.length;i+=8)bytes.push(parseInt(bits.slice(i,i+8).join(''),2))
+ for(let p=0xEC;bytes.length<DATA;p^=0xFD)bytes.push(p)
+ const exp=[],log=[];for(let i=0,x=1;i<255;i++){exp[i]=x;log[x]=i;x<<=1;if(x>255)x^=0x11D}
+ const mul=(a,b)=>a&&b?exp[(log[a]+log[b])%255]:0
+ let gen=[1];for(let i=0;i<EC;i++){const next=Array(gen.length+1).fill(0);gen.forEach((g,j)=>{next[j]^=g;next[j+1]^=mul(g,exp[i])});gen=next}
+ const ecc=block=>{const r=[...block,...Array(EC).fill(0)];for(let i=0;i<block.length;i++){const f=r[i];gen.forEach((g,j)=>r[i+j]^=mul(g,f))}return r.slice(block.length)}
+ const blocks=[bytes.slice(0,BLOCK),bytes.slice(BLOCK)],checks=blocks.map(ecc),all=[]
+ for(let i=0;i<BLOCK;i++)for(const b of blocks)all.push(b[i])
+ for(let i=0;i<EC;i++)for(const c of checks)all.push(c[i])
+ const m=Array.from({length:N},()=>Array(N).fill(null))
+ for(const [r0,c0] of [[0,0],[0,N-7],[N-7,0]])for(let r=-1;r<8;r++)for(let c=-1;c<8;c++)if(m[r0+r]?.[c0+c]!==undefined){
+  const ring=Math.max(Math.abs(r-3),Math.abs(c-3));m[r0+r][c0+c]=ring===3||ring<2}
+ for(let r=-2;r<3;r++)for(let c=-2;c<3;c++)m[34+r][34+c]=Math.max(Math.abs(r),Math.abs(c))!==1
+ for(let i=8;i<N-8;i++)m[6][i]=m[i][6]=i%2===0
+ let f=(8|mask)<<10;for(let i=14;i>=10;i--)if(f>>i&1)f^=0x537<<(i-10)
+ f=((8|mask)<<10|f)^0x5412
+ for(let i=0;i<15;i++){const on=!!(f>>i&1);m[i<6?i:i<8?i+1:N-15+i][8]=on;m[8][i<8?N-1-i:i===8?7:14-i]=on}
+ m[N-8][8]=true
+ const flip=[(r,c)=>(r+c)%2,r=>r%2,(r,c)=>c%3,(r,c)=>(r+c)%3,(r,c)=>((r>>1)+Math.floor(c/3))%2,(r,c)=>r*c%2+r*c%3,(r,c)=>(r*c%2+r*c%3)%2,(r,c)=>(r*c%3+(r+c)%2)%2][mask]
+ let k=0,up=true
+ for(let c=N-1;c>0;c-=2){if(c===6)c--
+  for(let i=0;i<N;i++){const r=up?N-1-i:i;for(const x of [c,c-1])if(m[r][x]===null){const bit=(all[k>>3]??0)>>(7-k%8)&1;k++;m[r][x]=!!bit!==(flip(r,x)===0)}}
+  up=!up}
+ return m
+}
+function drawQr(parent,text){
+ const m=qrMatrix(text),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path')
+ svg.setAttribute('viewBox','-4 -4 49 49');svg.setAttribute('role','img');svg.setAttribute('aria-label','QR-код для входа работника')
+ svg.style.cssText='display:block;width:100%;max-width:340px;margin:12px auto;background:#fff'
+ path.setAttribute('d',m.flatMap((row,r)=>row.map((on,c)=>on?'M'+c+' '+r+'h1v1h-1z':'')).join(''))
+ svg.append(path);parent.append(svg)
+}
+async function showQr(worker,box,button){
+ const ticket=epoch;button.disabled=true;box.replaceChildren();say('Готовлю QR-код…')
+ try{
+ const made=await post('/functions/v1/safety-qr-01',{worker,version})
+ if(ticket!==epoch||!box.isConnected)return
+ if(made.worker!==worker)throw Error()
+ drawQr(box,location.origin+location.pathname+'#qr='+made.code)
+ add(box,'p','Наведите камеру телефона. Код для '+worker+' сработает один раз и действует 5 минут.')
+ say('QR-код готов');setTimeout(()=>box.replaceChildren(),300000)
+ }catch{if(ticket===epoch)say('QR-код не выдан. Обновите журнал и попробуйте ещё раз.')}
+ finally{button.disabled=false}
+}
+async function enterByQr(){
+ if(!location.hash.startsWith('#qr='))return
+ const code=/^#qr=([\w-]{20,80})$/.exec(location.hash)?.[1]
+ history.replaceState(null,'',location.pathname)
+ clear();const ticket=++epoch;form.hidden=true;say('Вход по QR-коду…')
+ try{
+ if(!code)throw Error()
+ const auth=await post('/auth/v1/verify',{type:'email',token_hash:code})
+ if(ticket!==epoch)return
+ token=auth.access_token;if(!token)throw Error()
+ $('session').hidden=false;await sync()
+ }catch{if(ticket===epoch){form.hidden=false;say('QR-код не подошёл: он уже использован или устарел. Покажите новый код.')}}
+}
 function progressRows(entries,revision,total,roster){
  const groups=new Map()
  if(Array.isArray(roster))for(const id of roster){
@@ -132,6 +196,10 @@ function render(){
    add(item,'small','Остались разделы '+row.missing.join(', '))
   }
  }
+ if(role==='master'&&full)for(const id of data.roster){
+  const button=add(main,'button','QR для работника '+id),box=add(main,'div','')
+  button.onclick=()=>showQr(id,box,button)
+ }
  const history=add(main,'details','')
  add(history,'summary','История подтверждений')
  for(const e of [...entries].reverse()){
@@ -155,7 +223,7 @@ function render(){
 form.hidden=true
 try{const r=await fetch('./sections.json',{cache:'no-store'});const raw=await r.arrayBuffer()
 version=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('')
-sections=JSON.parse(new TextDecoder().decode(raw));if(sections.length!==16)throw Error();form.hidden=false}
+sections=JSON.parse(new TextDecoder().decode(raw));if(sections.length!==16)throw Error();form.hidden=false;window.addEventListener('hashchange',enterByQr);enterByQr()}
 catch{say('Тексты недоступны. Вход приостановлен.')}
 </script></html>
 
