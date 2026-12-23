@@ -1,11 +1,11 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="mobile.webmanifest"><title>SHAMASH SAFETY · Журнал</title>
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="SHAMASH ТЕСТ"><title>SHAMASH SAFETY · Журнал</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#eef3f4;color:#183445;font:17px/1.5 system-ui;max-width:720px;padding:16px}header,article,form,details{padding:18px;background:white;border-radius:16px;margin:12px 0}header{background:#133447;color:white}b{color:#ffca46}button,input,select{font:inherit;padding:12px;border:1px solid #abc;border-radius:10px;width:100%;margin:6px 0}button{background:#006c60;color:white;cursor:pointer}button:disabled{opacity:.6}small{display:block;overflow-wrap:anywhere}summary{cursor:pointer}#notice:not(:empty){position:sticky;top:0;background:#fff3d7;padding:10px;color:#653000;z-index:1}h1{font-size:24px}progress{width:100%;accent-color:#006c60}
 </style>
 <header><b>☀ SHAMASH</b> / SAFETY<small>Тестовый доступ · только вымышленные данные</small></header>
-<form id="login"><h1>Вход в журнал</h1><label>Почта тестовой учётной записи<input name="email" type="email" autocomplete="username" required></label><label>Пароль<input name="password" type="password" autocomplete="current-password" required></label><button>Войти</button></form>
-<p id="notice" role="status"></p><section hidden id="session"><button id="refresh">Обновить журнал</button><div id="main"></div><button id="exit">Выйти</button></section>
+<form id="login"><h1>Вход в журнал</h1><button type="button" id="finger" hidden>Войти по отпечатку</button><label>Почта тестовой учётной записи<input name="email" type="email" autocomplete="username" required></label><label>Пароль<input name="password" type="password" autocomplete="current-password" required></label><button>Войти</button></form>
+<p id="notice" role="status"></p><section hidden id="session"><button id="refresh">Обновить журнал</button><div id="main"></div><button id="enroll" hidden>Подключить отпечаток</button><button id="exit">Выйти</button></section>
 <script type="module">
 const base='https://miivxdzajdmfvyytdaph.supabase.co',apikey='sb_publishable_Q2WKDeomQxoUDPnooQ5PWw_8CqSsuO0'
 const $=id=>document.getElementById(id),form=$('login'),main=$('main'),say=s=>$('notice').textContent=s
@@ -22,16 +22,54 @@ function clear(){epoch++;busy=false;token='';data=null;main.replaceChildren();fo
 $('exit').onclick=()=>{post('/auth/v1/logout?scope=local',{}).catch(()=>{});clear()}
 window.addEventListener('pagehide',clear)
 form.onsubmit=async e=>{
- e.preventDefault();const ticket=++epoch;form.querySelector('button').disabled=true
+ e.preventDefault();const ticket=++epoch;form.querySelector('button:not([type])').disabled=true
  try{
  const auth=await post('/auth/v1/token?grant_type=password',Object.fromEntries(new FormData(form)))
  if(ticket!==epoch)return
  token=auth.access_token;if(!token)throw Error()
  form.reset();form.hidden=true;$('session').hidden=false;await sync()
  }catch{if(ticket===epoch)say('Вход не выполнен. Проверьте тестовую учётную запись и сеть.')}
- finally{form.querySelector('button').disabled=false}
+ finally{form.querySelector('button:not([type])').disabled=false}
 }
 $('refresh').onclick=()=>sync()
+const passkeys=!!(window.PublicKeyCredential&&navigator.credentials)
+$('finger').hidden=$('enroll').hidden=!passkeys
+const toBytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
+const toText=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+const withIds=list=>(list||[]).map(c=>({...c,id:toBytes(c.id)}))
+const packed=c=>{
+ const r=c.response,response={clientDataJSON:toText(r.clientDataJSON)}
+ if(r.attestationObject)response.attestationObject=toText(r.attestationObject)
+ else{response.authenticatorData=toText(r.authenticatorData);response.signature=toText(r.signature);if(r.userHandle)response.userHandle=toText(r.userHandle)}
+ return {id:c.id,rawId:c.id,type:'public-key',response,clientExtensionResults:c.getClientExtensionResults(),authenticatorAttachment:c.authenticatorAttachment||undefined}
+}
+const cancelled=e=>e?.name==='NotAllowedError'||e?.name==='AbortError'
+$('finger').onclick=async()=>{
+ const ticket=++epoch;$('finger').disabled=true;say('Приложите палец к телефону…')
+ try{
+ const start=await post('/auth/v1/passkeys/authentication/options',{gotrue_meta_security:{}})
+ const o=start.options
+ const credential=await navigator.credentials.get({publicKey:{...o,challenge:toBytes(o.challenge),allowCredentials:withIds(o.allowCredentials)}})
+ const auth=await post('/auth/v1/passkeys/authentication/verify',{challenge_id:start.challenge_id,credential:packed(credential)})
+ if(ticket!==epoch)return
+ token=auth.access_token;if(!token)throw Error()
+ form.reset();form.hidden=true;$('session').hidden=false;await sync()
+ }catch(e){if(ticket===epoch)say(cancelled(e)?'Вход по отпечатку отменён, или на этом устройстве отпечаток ещё не подключён.':'Войти по отпечатку не удалось. Можно войти по паролю.')}
+ finally{$('finger').disabled=false}
+}
+$('enroll').onclick=async()=>{
+ if(!token)return
+ const ticket=epoch;$('enroll').disabled=true;say('Следуйте подсказкам на экране…')
+ try{
+ const start=await post('/auth/v1/passkeys/registration/options',{})
+ const o=start.options
+ const credential=await navigator.credentials.create({publicKey:{...o,challenge:toBytes(o.challenge),user:{...o.user,id:toBytes(o.user.id)},excludeCredentials:withIds(o.excludeCredentials)}})
+ if(ticket!==epoch)return
+ await post('/auth/v1/passkeys/registration/verify',{challenge_id:start.challenge_id,credential:packed(credential)})
+ if(ticket===epoch)say('Отпечаток подключён. Теперь можно входить без пароля.')
+ }catch(e){if(ticket===epoch)say(e?.name==='InvalidStateError'?'На этом устройстве отпечаток уже подключён.':cancelled(e)?'Подключение отменено. Отпечаток не подключён.':'Подключить отпечаток не удалось.')}
+ finally{$('enroll').disabled=false}
+}
 function progressRows(entries,revision,total,roster){
  const groups=new Map()
  if(Array.isArray(roster))for(const id of roster){
