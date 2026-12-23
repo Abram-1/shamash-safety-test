@@ -1,0 +1,123 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="mobile.webmanifest"><title>SHAMASH SAFETY · Журнал</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#eef3f4;color:#183445;font:17px/1.5 system-ui;max-width:720px;padding:16px}header,article,form,details{padding:18px;background:white;border-radius:16px;margin:12px 0}header{background:#133447;color:white}b{color:#ffca46}button,input,select{font:inherit;padding:12px;border:1px solid #abc;border-radius:10px;width:100%;margin:6px 0}button{background:#006c60;color:white;cursor:pointer}button:disabled{opacity:.6}small{display:block;overflow-wrap:anywhere}summary{cursor:pointer}#notice:not(:empty){position:sticky;top:0;background:#fff3d7;padding:10px;color:#653000;z-index:1}h1{font-size:24px}progress{width:100%;accent-color:#006c60}
+</style>
+<header><b>☀ SHAMASH</b> / SAFETY<small>Тестовый доступ · только вымышленные данные</small></header>
+<form id="login"><h1>Вход в журнал</h1><label>Почта тестовой учётной записи<input name="email" type="email" autocomplete="username" required></label><label>Пароль<input name="password" type="password" autocomplete="current-password" required></label><button>Войти</button></form>
+<p id="notice" role="status"></p><section hidden id="session"><button id="refresh">Обновить журнал</button><div id="main"></div><button id="exit">Выйти</button></section>
+<script type="module">
+const base='https://miivxdzajdmfvyytdaph.supabase.co',apikey='sb_publishable_Q2WKDeomQxoUDPnooQ5PWw_8CqSsuO0'
+const $=id=>document.getElementById(id),form=$('login'),main=$('main'),say=s=>$('notice').textContent=s
+const add=(parent,tag,text)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+let token='',lang='ru',data,sections,version,epoch=0,busy=false
+async function post(path,body){
+ const headers={apikey,'Content-Type':'application/json'}
+ if(token)headers.Authorization='Bearer '+token
+ const r=await fetch(base+path,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(15000)})
+ if(!r.ok)throw Error(r.status)
+ return r.json()
+}
+function clear(){epoch++;busy=false;token='';data=null;main.replaceChildren();form.reset();form.hidden=false;$('session').hidden=true;say('')}
+$('exit').onclick=()=>{post('/auth/v1/logout?scope=local',{}).catch(()=>{});clear()}
+window.addEventListener('pagehide',clear)
+form.onsubmit=async e=>{
+ e.preventDefault();const ticket=++epoch;form.querySelector('button').disabled=true
+ try{
+ const auth=await post('/auth/v1/token?grant_type=password',Object.fromEntries(new FormData(form)))
+ if(ticket!==epoch)return
+ token=auth.access_token;if(!token)throw Error()
+ form.reset();form.hidden=true;$('session').hidden=false;await sync()
+ }catch{if(ticket===epoch)say('Вход не выполнен. Проверьте тестовую учётную запись и сеть.')}
+ finally{form.querySelector('button').disabled=false}
+}
+$('refresh').onclick=()=>sync()
+function progressRows(entries,revision,total,roster){
+ const groups=new Map()
+ if(Array.isArray(roster))for(const id of roster){
+  if(typeof id!=='string'||!id)throw Error()
+  groups.set(id,new Set())
+ }
+ for(const e of entries){
+  if(e.version!==revision||(Array.isArray(roster)&&!groups.has(e.worker)))continue
+  if(!Number.isInteger(e.section)||e.section<1||e.section>total||typeof e.worker!=='string'||!e.worker)throw Error()
+  if(!groups.has(e.worker))groups.set(e.worker,new Set())
+  groups.get(e.worker).add(e.section)
+ }
+ return [...groups].map(([worker,ids])=>({worker,count:ids.size,missing:Array.from({length:total},(_,i)=>i+1).filter(id=>!ids.has(id))}))
+}
+async function sync(section){
+ if(busy||!token)return
+ busy=true;const ticket=epoch
+ const request=op=>post('/functions/v1/safety-mobile-01',{op,version,section,lang})
+ const confirmed=r=>r.role==='worker'&&r.entries.some(e=>e.section===section&&e.version===version)
+ say('Запрос к серверу…')
+ try{
+ let result
+ if(section){
+  try{result=await request('ack');if(!confirmed(result))throw Error()}
+  catch{
+   if(ticket!==epoch)return
+   say('Проверяю раздел '+section+' в журнале…')
+   result=await request('read')
+   if(!confirmed(result))throw Error()
+  }
+ }else result=await request('read')
+ if(ticket!==epoch)return
+ data=result;render();say(section?'Журнал подтвердил раздел '+section:'Получено в '+new Date().toLocaleTimeString('ru-RU'))
+ }catch{if(ticket===epoch)say(section?'Раздел '+section+' не подтверждён. Обновите журнал перед повтором.':'Обновить журнал не удалось. Проверьте доступ. Предыдущие данные могут устареть.')}
+ finally{if(ticket===epoch)busy=false}
+}
+function render(){
+ main.replaceChildren()
+ const {role,scope,entries}=data
+ add(main,'h1',role!=='worker'?'Память проекта · Инструктажи':'Мои разделы')
+ add(main,'small',scope.join(' / '))
+ if(role!=='worker'){
+ const full=Array.isArray(data.roster)
+ const rows=progressRows(entries,version,sections.length,data.roster).sort((a,b)=>a.count-b.count)
+ const pending=rows.filter(r=>r.missing.length)
+ const zero=pending.filter(r=>!r.count).length
+ add(main,'h2','Все разделы · '+(rows.length-pending.length)+' из '+rows.length)
+ add(main,'small',full?'По списку доступа · текущая версия · за всё время':'Список недоступен. Видны только работники с подтверждениями.')
+ add(main,'p','Без отметок — '+zero+' · Частично — '+(pending.length-zero))
+ const list=add(main,'article','')
+ if(!rows.length)add(list,'div','Нет доступных работников')
+ for(const row of rows){
+  const label=row.worker+' · '+row.count+'/'+sections.length
+  if(!row.count||!row.missing.length){
+   add(list,'div',(!row.count?'○ ':'✓ ')+label).style.padding='8px 0'
+  }else{
+   const item=add(list,'details','')
+   item.style.cssText='padding:8px 0;margin:0'
+   add(item,'summary',label)
+   add(item,'small','Остались разделы '+row.missing.join(', '))
+  }
+ }
+ const history=add(main,'details','')
+ add(history,'summary','История подтверждений')
+ for(const e of [...entries].reverse()){
+ const c=add(history,'article');add(c,'strong',e.worker+' · '+(e.version===version?sections[e.section-1].title.ru:'Раздел '+e.section))
+ add(c,'small',new Date(e.received).toLocaleString('ru-RU')+' · '+e.lang+' · '+e.version)
+ }
+ return}
+ const select=add(main,'select','')
+ for(const l of Object.keys(sections[0].content))select.add(new Option(new Intl.DisplayNames([l],{type:'language'}).of(l),l))
+ select.value=lang;select.onchange=()=>{lang=select.value;render()}
+ for(const s of sections){
+ const d=add(main,'details',''),done=entries.some(e=>e.section===s.id&&e.version===version)
+ d.dir=['ar','he'].includes(lang)?'rtl':'ltr'
+ add(d,'summary',(done?'✓ ':'')+s.id+' · '+s.title[lang])
+ for(const [k,v] of Object.entries(s.content[lang])){
+ if(k!=='intro')add(d,'strong',({allowed:'Разрешено',forbidden:'Запрещено',ppe:'Средства защиты',preCheck:'До начала работы',stopWork:'Остановка работ',contact:'Контакты'})[k]||k)
+ for(const line of [v].flat())add(d,'p',line)
+ }
+ if(!done)add(d,'button','Подтвердить прочтение · ТЕСТ').onclick=()=>sync(s.id)
+ }}
+form.hidden=true
+try{const r=await fetch('./sections.json',{cache:'no-store'});const raw=await r.arrayBuffer()
+version=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('')
+sections=JSON.parse(new TextDecoder().decode(raw));if(sections.length!==16)throw Error();form.hidden=false}
+catch{say('Тексты недоступны. Вход приостановлен.')}
+</script></html>
+
