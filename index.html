@@ -10,15 +10,15 @@
 const base='https://miivxdzajdmfvyytdaph.supabase.co',apikey='sb_publishable_Q2WKDeomQxoUDPnooQ5PWw_8CqSsuO0'
 const $=id=>document.getElementById(id),form=$('login'),main=$('main'),say=s=>$('notice').textContent=s
 const add=(parent,tag,text)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
-let token='',lang='ru',data,sections,version,epoch=0,busy=false
+let token='',code='',spare='',lang='ru',data,sections,version,epoch=0,busy=false
 async function post(path,body){
  const headers={apikey,'Content-Type':'application/json'}
  if(token)headers.Authorization='Bearer '+token
  const r=await fetch(base+path,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(15000)})
- if(!r.ok)throw Error(r.status)
+ if(!r.ok){const e=Error(r.status);const info=await r.json().catch(()=>({}));e.code=info.error;e.left=info.left;throw e}
  return r.json()
 }
-function clear(){epoch++;busy=false;token='';data=null;main.replaceChildren();form.reset();form.hidden=false;$('session').hidden=true;say('')}
+function clear(){epoch++;busy=false;token='';code='';spare='';data=null;main.replaceChildren();form.reset();form.hidden=false;$('session').hidden=true;say('')}
 $('exit').onclick=()=>{post('/auth/v1/logout?scope=local',{}).catch(()=>{});clear()}
 window.addEventListener('pagehide',clear)
 form.onsubmit=async e=>{
@@ -118,7 +118,7 @@ async function showQr(worker,box,button){
  drawQr(box,location.origin+location.pathname+'#qr='+made.code)
  add(box,'p','Наведите камеру телефона. Код для '+worker+' сработает один раз и действует 5 минут.')
  say('QR-код готов');setTimeout(()=>box.replaceChildren(),300000)
- }catch{if(ticket===epoch)say('QR-код не выдан. Обновите журнал и попробуйте ещё раз.')}
+ }catch(e){if(ticket===epoch)say(e.code==='CODE_NOT_SET'?'QR-код не выдан: работник ещё не задал личный код.':'QR-код не выдан. Обновите журнал и попробуйте ещё раз.')}
  finally{button.disabled=false}
 }
 async function enterByQr(){
@@ -151,15 +151,18 @@ function progressRows(entries,revision,total,roster){
 async function sync(section){
  if(busy||!token)return
  busy=true;const ticket=epoch
- const request=op=>post('/functions/v1/safety-mobile-01',{op,version,section,lang})
+ const request=op=>post('/functions/v1/safety-mobile-01',{op,version,section,lang,...(op==='ack'?{code}:{})})
+ if(section&&!/^\d{6}$/.test(code)){busy=false;say('Сначала введите личный код: 6 цифр.');document.getElementById('code')?.focus();return}
  const confirmed=r=>r.role==='worker'&&r.entries.some(e=>e.section===section&&e.version===version)
  say('Запрос к серверу…')
  try{
  let result
  if(section){
   try{result=await request('ack');if(!confirmed(result))throw Error()}
-  catch{
+  catch(e){
    if(ticket!==epoch)return
+   if(e.code==='CODE_DENIED'){code='';render();say('Личный код не подошёл. Раздел '+section+' не подтверждён. Осталось попыток: '+e.left+'.');return}
+   if(e.code==='CODE_LOCKED'){code='';data.codeLocked=true;render();say('Личный код заблокирован после 5 неверных попыток. Раздел '+section+' не подтверждён.');return}
    say('Проверяю раздел '+section+' в журнале…')
    result=await request('read')
    if(!confirmed(result))throw Error()
@@ -169,6 +172,45 @@ async function sync(section){
  data=result;render();say(section?'Журнал подтвердил раздел '+section:'Получено в '+new Date().toLocaleTimeString('ru-RU'))
  }catch{if(ticket===epoch)say(section?'Раздел '+section+' не подтверждён. Обновите журнал перед повтором.':'Обновить журнал не удалось. Проверьте доступ. Предыдущие данные могут устареть.')}
  finally{if(ticket===epoch)busy=false}
+}
+function newRecovery(){
+ let s='';while(s.length<12)for(const b of crypto.getRandomValues(new Uint8Array(24)))if(b<250&&s.length<12)s+=b%10
+ return s
+}
+const spaced=s=>s.replace(/(\d{4})(?=\d)/g,'$1 ')
+async function saveCode(op,value,recovery){
+ if(busy||!token)return
+ if(!/^\d{6}$/.test(value)){say('Нужны ровно 6 цифр личного кода.');return}
+ if(op==='recover'&&!/^\d{12}$/.test(recovery)){say('Нужны ровно 12 цифр кода восстановления.');return}
+ busy=true;const ticket=epoch;say('Сохраняю личный код…')
+ try{
+ const result=await post('/functions/v1/safety-mobile-01',{op,version,code:value,newRecovery:spare,...(op==='recover'?{recovery}:{})})
+ if(ticket!==epoch)return
+ if(!result.codeSet)throw Error()
+ data=result;code='';spare='';render();say('Личный код сохранён. Запомните его и никому не сообщайте.')
+ }catch(e){if(ticket===epoch)say(({CODE_TOO_SIMPLE:'Код слишком простой. Придумайте другой.',RECOVERY_DENIED:'Код восстановления не подошёл. Личный код не изменён.'})[e.code]||'Сохранение не подтверждено. Нажмите кнопку ещё раз, ничего не меняя.')}
+ finally{if(ticket===epoch)busy=false}
+}
+function codeField(parent,text,id,length){
+ const label=add(parent,'label',text),input=add(label,'input','')
+ input.id=id;input.inputMode='numeric';input.autocomplete='off';input.maxLength=length;return input
+}
+function codeForm(parent,op){
+ spare||=newRecovery()
+ const old=op==='recover'?codeField(parent,'Прежний код восстановления (12 цифр)','recovery',14):null
+ const fresh=codeField(parent,op==='recover'?'Новый личный код (6 цифр)':'Придумайте личный код (6 цифр)','newcode',6)
+ add(parent,'p',(op==='recover'?'Новый код восстановления':'Код восстановления')+'. Запишите его и храните у себя, потом он не покажется:')
+ add(parent,'strong',spaced(spare)).id='spare'
+ add(parent,'button','Записал. Сохранить').onclick=()=>saveCode(op,fresh.value,old?.value.replace(/\s/g,''))
+}
+async function loadIssues(box){
+ const ticket=epoch;box.replaceChildren();add(box,'p','Загружаю…')
+ try{
+ const {issues}=await post('/functions/v1/safety-mobile-01',{op:'qrlog',version})
+ if(ticket!==epoch)return
+ box.replaceChildren();if(!issues.length)add(box,'p','Выдач пока нет')
+ for(const i of issues){const c=add(box,'article','');add(c,'strong',i.worker);add(c,'small',new Date(i.at).toLocaleString('ru-RU')+' · выдал '+i.by)}
+ }catch{if(ticket===epoch){box.replaceChildren();add(box,'p','История выдачи недоступна.')}}
 }
 function render(){
  main.replaceChildren()
@@ -200,6 +242,10 @@ function render(){
   const button=add(main,'button','QR для работника '+id),box=add(main,'div','')
   button.onclick=()=>showQr(id,box,button)
  }
+ if(role==='master'){
+  const issued=add(main,'details',''),list=(add(issued,'summary','История выдачи QR-кодов'),add(issued,'div',''))
+  issued.ontoggle=()=>{if(issued.open)loadIssues(list)}
+ }
  const history=add(main,'details','')
  add(history,'summary','История подтверждений')
  for(const e of [...entries].reverse()){
@@ -207,6 +253,11 @@ function render(){
  add(c,'small',new Date(e.received).toLocaleString('ru-RU')+' · '+e.lang+' · '+e.version)
  }
  return}
+ const box=add(main,'article','')
+ if(data.codeLocked){add(box,'p','Личный код заблокирован. Чтобы подтверждать дальше, задайте новый код.');codeForm(box,'recover')}
+ else if(data.codeSet){const input=codeField(box,'Личный код (6 цифр) для подтверждения','code',6);input.style.webkitTextSecurity='disc';input.value=code;input.oninput=()=>{code=input.value};const forgot=add(box,'details','');add(forgot,'summary','Забыли личный код?');codeForm(forgot,'recover')}
+ else if(data.canSetCode)codeForm(box,'setcode')
+ else add(box,'p','Личный код ещё не задан. Сначала войдите по паролю и задайте его.')
  const select=add(main,'select','')
  for(const l of Object.keys(sections[0].content))select.add(new Option(new Intl.DisplayNames([l],{type:'language'}).of(l),l))
  select.value=lang;select.onchange=()=>{lang=select.value;render()}
@@ -218,7 +269,7 @@ function render(){
  if(k!=='intro')add(d,'strong',({allowed:'Разрешено',forbidden:'Запрещено',ppe:'Средства защиты',preCheck:'До начала работы',stopWork:'Остановка работ',contact:'Контакты'})[k]||k)
  for(const line of [v].flat())add(d,'p',line)
  }
- if(!done)add(d,'button','Подтвердить прочтение · ТЕСТ').onclick=()=>sync(s.id)
+ if(!done&&data.codeSet&&!data.codeLocked)add(d,'button','Подтвердить прочтение · ТЕСТ').onclick=()=>sync(s.id)
  }}
 form.hidden=true
 try{const r=await fetch('./sections.json',{cache:'no-store'});const raw=await r.arrayBuffer()
