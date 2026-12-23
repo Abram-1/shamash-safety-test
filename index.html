@@ -12,13 +12,13 @@ const $=id=>document.getElementById(id),form=$('login'),main=$('main'),say=s=>$(
 const add=(parent,tag,text)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 let token='',code='',spare='',lang='ru',data,sections,version,epoch=0,busy=false
 async function post(path,body){
- const headers={apikey,'Content-Type':'application/json'}
- if(token)headers.Authorization='Bearer '+token
+ const used=token,headers={apikey,'Content-Type':'application/json',Authorization:'Bearer '+(used||apikey)}
  const r=await fetch(base+path,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(15000)})
+ if(r.status===401&&used&&used===token&&path.startsWith('/functions/')){clear();say('Вход истёк, последнее действие не выполнено. Войдите снова или попросите новый QR-код.')}
  if(!r.ok){const e=Error(r.status);const info=await r.json().catch(()=>({}));e.code=info.error;e.left=info.left;throw e}
  return r.json()
 }
-function clear(){epoch++;busy=false;token='';code='';spare='';data=null;main.replaceChildren();form.reset();form.hidden=false;$('session').hidden=true;say('')}
+function clear(){epoch++;busy=false;token='';code='';spare='';data=null;main.replaceChildren();form.reset();form.hidden=false;$('session').hidden=$('enroll').hidden=true;say('')}
 $('exit').onclick=()=>{post('/auth/v1/logout?scope=local',{}).catch(()=>{});clear()}
 window.addEventListener('pagehide',clear)
 form.onsubmit=async e=>{
@@ -27,13 +27,13 @@ form.onsubmit=async e=>{
  const auth=await post('/auth/v1/token?grant_type=password',Object.fromEntries(new FormData(form)))
  if(ticket!==epoch)return
  token=auth.access_token;if(!token)throw Error()
- form.reset();form.hidden=true;$('session').hidden=false;await sync()
+ form.reset();form.hidden=true;$('session').hidden=false;$('enroll').hidden=!passkeys;await sync()
  }catch{if(ticket===epoch)say('Вход не выполнен. Проверьте тестовую учётную запись и сеть.')}
  finally{form.querySelector('button:not([type])').disabled=false}
 }
 $('refresh').onclick=()=>sync()
 const passkeys=!!(window.PublicKeyCredential&&navigator.credentials)
-$('finger').hidden=$('enroll').hidden=!passkeys
+$('finger').hidden=!passkeys
 const toBytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
 const toText=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
 const withIds=list=>(list||[]).map(c=>({...c,id:toBytes(c.id)}))
@@ -128,7 +128,7 @@ async function enterByQr(){
  clear();const ticket=++epoch;form.hidden=true;say('Вход по QR-коду…')
  try{
  if(!code)throw Error()
- const auth=await post('/auth/v1/verify',{type:'email',token_hash:code})
+ const auth=await post('/functions/v1/safety-qr-01',{op:'enter',code})
  if(ticket!==epoch)return
  token=auth.access_token;if(!token)throw Error()
  $('session').hidden=false;await sync()
@@ -255,7 +255,7 @@ function render(){
  return}
  const box=add(main,'article','')
  if(data.codeLocked){add(box,'p','Личный код заблокирован. Чтобы подтверждать дальше, задайте новый код.');codeForm(box,'recover')}
- else if(data.codeSet){const input=codeField(box,'Личный код (6 цифр) для подтверждения','code',6);input.style.webkitTextSecurity='disc';input.value=code;input.oninput=()=>{code=input.value};const forgot=add(box,'details','');add(forgot,'summary','Забыли личный код?');codeForm(forgot,'recover')}
+ else if(data.codeSet){const input=codeField(box,'Личный код (6 цифр) для подтверждения','code',6);input.style.webkitTextSecurity='disc';input.value=code;input.oninput=()=>{code=input.value};add(box,'p','Сначала введите код здесь. Затем откройте раздел ниже и нажмите в нём «Подтвердить прочтение». Без этой кнопки код не проверяется.');const forgot=add(box,'details','');add(forgot,'summary','Забыли личный код?');codeForm(forgot,'recover')}
  else if(data.canSetCode)codeForm(box,'setcode')
  else add(box,'p','Личный код ещё не задан. Сначала войдите по паролю и задайте его.')
  const select=add(main,'select','')
