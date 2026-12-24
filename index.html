@@ -1,37 +1,84 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="SHAMASH ТЕСТ"><title>SHAMASH SAFETY · Журнал</title>
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="SHAMASH TEST"><title>SHAMASH SAFETY</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#eef3f4;color:#183445;font:17px/1.5 system-ui;max-width:720px;padding:16px}header,article,form,details{padding:18px;background:white;border-radius:16px;margin:12px 0}header{background:#133447;color:white}b{color:#ffca46}button,input,select{font:inherit;padding:12px;border:1px solid #abc;border-radius:10px;width:100%;margin:6px 0}button{background:#006c60;color:white;cursor:pointer}button:disabled{opacity:.6}small{display:block;overflow-wrap:anywhere}summary{cursor:pointer}#notice:not(:empty){position:sticky;top:0;background:#fff3d7;padding:10px;color:#653000;z-index:1}h1{font-size:24px}progress{width:100%;accent-color:#006c60}
+
+video,.photo{display:block;width:100%;max-width:300px;aspect-ratio:3/4;object-fit:cover;border-radius:12px;margin:8px auto;background:#dde5e8}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pair small{text-align:center}.quiet{background:white;color:#183445}input[type=checkbox]{width:auto;margin:0;margin-inline-end:8px}label.check{display:block;padding:8px 0}form details{padding:8px 0;margin:0}
+@media print{body *{visibility:hidden}#poster,#poster *{visibility:visible}#poster{position:absolute;top:0;left:0;width:100%}}
 </style>
-<header><b>☀ SHAMASH</b> / SAFETY<small>Тестовый доступ · только вымышленные данные</small></header>
-<form id="login"><h1>Вход в журнал</h1><button type="button" id="finger" hidden>Войти по отпечатку</button><label>Почта тестовой учётной записи<input name="email" type="email" autocomplete="username" required></label><label>Пароль<input name="password" type="password" autocomplete="current-password" required></label><button>Войти</button></form>
-<p id="notice" role="status"></p><section hidden id="session"><button id="refresh">Обновить журнал</button><div id="main"></div><button id="enroll" hidden>Подключить отпечаток</button><button id="exit">Выйти</button></section>
+<header><bdi><b>☀ SHAMASH</b> / SAFETY</bdi><small data-t="test"></small><select id="lang" aria-label="Language"></select></header>
+<section hidden id="join"></section>
+<form id="login"><h1 data-t="login"></h1><button type="button" id="finger" hidden data-t="loginKey"></button><small data-t="loginHelp"></small><details id="staff"><summary data-t="manager"></summary><label><span data-t="email"></span><input name="email" type="email" dir="ltr" autocomplete="username" required></label><label><span data-t="password"></span><input name="password" type="password" dir="ltr" autocomplete="current-password" required></label><button id="signin" data-t="enter"></button></details></form>
+<p id="notice" role="status"></p><section hidden id="session"><button id="refresh" data-t="refresh"></button><div id="main"></div><button id="enroll" class="quiet" hidden data-t="addKey"></button><button id="exit" class="quiet" data-t="exit"></button></section>
 <script type="module">
 const base='https://miivxdzajdmfvyytdaph.supabase.co',apikey='sb_publishable_Q2WKDeomQxoUDPnooQ5PWw_8CqSsuO0'
-const $=id=>document.getElementById(id),form=$('login'),main=$('main'),say=s=>$('notice').textContent=s
-const add=(parent,tag,text)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
-let token='',code='',spare='',lang='ru',data,sections,version,epoch=0,busy=false
-async function post(path,body){
+const NAMES={ru:'Русский',ar:'العربية',uz:'Oʻzbekcha',tg:'Тоҷикӣ',tr:'Türkçe',zh:'中文',si:'සිංහල',fr:'Français',de:'Deutsch',es:'Español',th:'ไทย',am:'አማርኛ',ti:'ትግርኛ',he:'עברית',en:'English'}
+const WORDS={"test":["Тестовый доступ · только вымышленные данные","وصول تجريبي · بيانات وهمية فقط","Sinov kirishi · faqat toʻqima maʼlumotlar","Дастрасии санҷишӣ · танҳо маълумоти сохта","Test erişimi · yalnızca uydurma veriler","测试访问 · 仅限虚构数据","පරීක්ෂණ පිවිසුම · මනඃකල්පිත දත්ත පමණි","Accès de test · données fictives uniquement","Testzugang · nur erfundene Daten","Acceso de prueba · solo datos ficticios","การเข้าใช้เพื่อทดสอบ · ใช้ข้อมูลสมมติเท่านั้น","የሙከራ መግቢያ · ምናባዊ መረጃ ብቻ","ናይ ፈተነ መእተዊ · ምናባዊ ሓበሬታ ጥራይ","גישת בדיקה · נתונים בדויים בלבד","Test access · fictional data only"],"login":["Вход","تسجيل الدخول","Kirish","Воридшавӣ","Giriş","登录","පිවිසීම","Connexion","Anmeldung","Acceso","เข้าสู่ระบบ","መግቢያ","መእተዊ","כניסה","Sign in"],"loginKey":["Войти с блокировкой телефона","الدخول بقفل الهاتف","Telefon qulfi bilan kirish","Бо қулфи телефон ворид шудан","Telefon kilidiyle gir","使用手机锁屏方式登录","දුරකථන අගුලෙන් පිවිසෙන්න","Se connecter avec le verrouillage du téléphone","Mit der Telefonsperre anmelden","Entrar con el bloqueo del teléfono","เข้าด้วยการล็อกหน้าจอโทรศัพท์","በስልክ መቆለፊያ ይግቡ","ብመዕጸዊ ስልኪ እቶ","כניסה באמצעות נעילת הטלפון","Sign in with phone lock"],"loginHelp":["Нет входа? Отсканируйте общий QR-код объекта. Если телефон потерян или заменён, обратитесь к руководителю.","ليس لديك دخول؟ امسح رمز QR العام للموقع. إذا فُقد الهاتف أو استُبدل، راجع المسؤول.","Kira olmayapsizmi? Obyektning umumiy QR-kodini skanerlang. Telefon yoʻqolgan yoki almashgan boʻlsa, rahbarga murojaat qiling.","Ворид шуда наметавонед? QR-коди умумии объектро скан кунед. Агар телефон гум ё иваз шуда бошад, ба роҳбар муроҷиат кунед.","Girişiniz yok mu? Şantiyenin ortak QR kodunu okutun. Telefon kaybolduysa veya değiştiyse yöneticiye başvurun.","无法登录？请扫描工地公用二维码。如果手机丢失或更换，请联系负责人。","පිවිසුමක් නැද්ද? වැඩබිමේ පොදු QR කේතය ස්කෑන් කරන්න. දුරකථනය නැති වූවා නම් හෝ මාරු කළා නම් කළමනාකරු හමුවන්න.","Pas d’accès ? Scannez le code QR commun du chantier. Si le téléphone est perdu ou remplacé, adressez-vous au responsable.","Kein Zugang? Scannen Sie den gemeinsamen QR-Code der Baustelle. Bei verlorenem oder neuem Telefon wenden Sie sich an den Leiter.","¿Sin acceso? Escanee el código QR común de la obra. Si perdió o cambió el teléfono, hable con el responsable.","เข้าไม่ได้ใช่ไหม สแกนคิวอาร์โค้ดส่วนกลางของไซต์งาน หากโทรศัพท์หายหรือเปลี่ยนเครื่อง ให้ติดต่อหัวหน้า","መግባት አልቻሉም? የግንባታ ቦታውን የጋራ QR ኮድ ይቃኙ። ስልኩ ከጠፋ ወይም ከተቀየረ ኃላፊውን ያነጋግሩ።","ክትኣቱ ኣይከኣልካን? ናይቲ ቦታ ህንጻ ሓባራዊ QR ኮድ ስካን ግበር። ስልኪ እንተጠፊኡ ወይ እንተተቐይሩ ንሓላፊ ተወከስ።","אין גישה? סרקו את קוד ה-QR המשותף של האתר. אם הטלפון אבד או הוחלף, פנו למנהל.","No access? Scan the common site QR code. If the phone was lost or replaced, see the manager."],"manager":["Вход руководителя","دخول المسؤول","Rahbar kirishi","Воридшавии роҳбар","Yönetici girişi","负责人登录","කළමනාකරුගේ පිවිසුම","Accès du responsable","Anmeldung für Leiter","Acceso del responsable","เข้าสู่ระบบสำหรับหัวหน้า","የኃላፊ መግቢያ","መእተዊ ሓላፊ","כניסת מנהל","Manager sign-in"],"email":["Почта","البريد الإلكتروني","Elektron pochta","Почтаи электронӣ","E-posta","电子邮箱","විද්‍යුත් තැපෑල","E-mail","E-Mail","Correo electrónico","อีเมล","ኢሜይል","ኢመይል","דוא\"ל","Email"],"password":["Пароль","كلمة المرور","Parol","Парол","Şifre","密码","මුරපදය","Mot de passe","Passwort","Contraseña","รหัสผ่าน","የይለፍ ቃል","መሕለፊ ቃል","סיסמה","Password"],"enter":["Войти","دخول","Kirish","Ворид шудан","Gir","登录","පිවිසෙන්න","Se connecter","Anmelden","Entrar","เข้าสู่ระบบ","ግባ","እቶ","כניסה","Sign in"],"refresh":["Обновить","تحديث","Yangilash","Навсозӣ","Yenile","刷新","යාවත්කාලීන කරන්න","Actualiser","Aktualisieren","Actualizar","รีเฟรช","አድስ","ኣሐድስ","רענון","Refresh"],"addKey":["Добавить запасной вход: отпечаток, лицо или PIN-код телефона","إضافة دخول احتياطي: بصمة أو وجه أو رمز PIN للهاتف","Zaxira kirish qoʻshish: barmoq izi, yuz yoki telefon PIN-kodi","Иловаи воридшавии эҳтиётӣ: изи ангушт, чеҳра ё PIN-коди телефон","Yedek giriş ekle: parmak izi, yüz veya telefon PIN’i","添加备用登录：指纹、面容或手机 PIN 码","අමතර පිවිසුමක් එක් කරන්න: ඇඟිලි සලකුණ, මුහුණ හෝ දුරකථන PIN","Ajouter un accès de secours : empreinte, visage ou code PIN du téléphone","Ersatzanmeldung hinzufügen: Fingerabdruck, Gesicht oder Telefon-PIN","Añadir acceso de reserva: huella, rostro o PIN del teléfono","เพิ่มวิธีเข้าสำรอง: ลายนิ้วมือ ใบหน้า หรือ PIN ของโทรศัพท์","ተጠባባቂ መግቢያ ጨምር፦ የጣት አሻራ፣ ፊት ወይም የስልክ PIN","ተጠባባቒ መእተዊ ወስኽ፦ ኣሰር ኣጻብዕ፣ ገጽ ወይ PIN ስልኪ","הוספת כניסה חלופית: טביעת אצבע, פנים או קוד PIN של הטלפון","Add a backup sign-in: fingerprint, face or phone PIN"],"exit":["Выйти","خروج","Chiqish","Баромадан","Çıkış","退出","පිටවන්න","Se déconnecter","Abmelden","Salir","ออกจากระบบ","ውጣ","ውጻእ","יציאה","Sign out"],"exitWarn":["Выйти на этом телефоне? Для нового входа понадобится запасной вход или руководитель.","هل تريد الخروج على هذا الهاتف؟ للدخول من جديد ستحتاج إلى الدخول الاحتياطي أو إلى المسؤول.","Bu telefonda chiqasizmi? Qayta kirish uchun zaxira kirish yoki rahbar kerak boʻladi.","Дар ин телефон мебароед? Барои воридшавии нав воридшавии эҳтиётӣ ё роҳбар лозим мешавад.","Bu telefonda çıkış yapılsın mı? Yeniden girmek için yedek giriş veya yönetici gerekir.","要在此手机上退出吗？再次登录需要备用登录方式或负责人协助。","මෙම දුරකථනයෙන් පිටවනවාද? නැවත පිවිසීමට අමතර පිවිසුම හෝ කළමනාකරු අවශ්‍ය වේ.","Se déconnecter sur ce téléphone ? Pour revenir, il faudra l’accès de secours ou le responsable.","Auf diesem Telefon abmelden? Für eine neue Anmeldung brauchen Sie die Ersatzanmeldung oder den Leiter.","¿Salir en este teléfono? Para volver a entrar necesitará el acceso de reserva o al responsable.","ออกจากระบบบนโทรศัพท์นี้หรือไม่ การเข้าใหม่ต้องใช้วิธีเข้าสำรองหรือให้หัวหน้าช่วย","በዚህ ስልክ ላይ መውጣት ይፈልጋሉ? እንደገና ለመግባት ተጠባባቂ መግቢያ ወይም ኃላፊው ያስፈልጋል።","ኣብዚ ስልኪ ክትወጽእ ዲኻ? ዳግማይ ንምእታው ተጠባባቒ መእተዊ ወይ ሓላፊ የድሊ።","לצאת בטלפון הזה? לכניסה מחדש יידרשו כניסה חלופית או המנהל.","Sign out on this phone? To get back in you will need the backup sign-in or the manager."],"expired":["Вход истёк. Подтверждённые разделы сохранены. Войдите снова.","انتهت صلاحية الدخول. الأقسام المؤكدة محفوظة. سجّل الدخول من جديد.","Kirish muddati tugadi. Tasdiqlangan boʻlimlar saqlangan. Qayta kiring.","Мӯҳлати воридшавӣ гузашт. Бахшҳои тасдиқшуда нигоҳ дошта шудаанд. Аз нав ворид шавед.","Oturum sona erdi. Onaylanan bölümler kayıtlı. Yeniden girin.","登录已过期。已确认的章节已保存。请重新登录。","පිවිසුම කල් ඉකුත් විය. තහවුරු කළ කොටස් සුරැකී ඇත. නැවත පිවිසෙන්න.","Session expirée. Les sections confirmées sont enregistrées. Reconnectez-vous.","Anmeldung abgelaufen. Bestätigte Abschnitte sind gespeichert. Melden Sie sich erneut an.","El acceso caducó. Las secciones confirmadas están guardadas. Entre de nuevo.","การเข้าใช้หมดอายุ หัวข้อที่ยืนยันแล้วถูกบันทึกไว้ กรุณาเข้าใหม่","መግቢያው ጊዜው አልፏል። የተረጋገጡ ክፍሎች ተቀምጠዋል። እንደገና ይግቡ።","ግዜ መእተዊ ሓሊፉ። ዝተረጋገጹ ክፍልታት ተዓቂቦም ኣለዉ። ዳግማይ እቶ።","תוקף הכניסה פג. הפרקים שאושרו נשמרו. היכנסו שוב.","Your sign-in has expired. Confirmed sections are saved. Sign in again."],"loginFail":["Вход не выполнен. Проверьте данные и сеть.","تعذّر الدخول. تحقق من البيانات والشبكة.","Kirib boʻlmadi. Maʼlumotlar va tarmoqni tekshiring.","Воридшавӣ иҷро нашуд. Маълумот ва шабакаро санҷед.","Giriş yapılamadı. Bilgileri ve bağlantıyı kontrol edin.","登录失败。请检查信息和网络。","පිවිසීම අසාර්ථකයි. දත්ත සහ ජාලය පරීක්ෂා කරන්න.","Connexion impossible. Vérifiez les données et le réseau.","Anmeldung fehlgeschlagen. Prüfen Sie Daten und Netz.","No se pudo entrar. Compruebe los datos y la red.","เข้าไม่สำเร็จ ตรวจสอบข้อมูลและเครือข่าย","መግባት አልተቻለም። መረጃውንና ኔትወርኩን ያረጋግጡ።","ምእታው ኣይተኻእለን። ሓበሬታን መርበብን ኣረጋግጽ።","הכניסה נכשלה. בדקו את הפרטים ואת הרשת.","Sign-in failed. Check the details and the network."],"keyFail":["Этот вход не сработал. Попробуйте ещё раз или обратитесь к руководителю.","لم ينجح هذا الدخول. حاول مرة أخرى أو راجع المسؤول.","Bu usulda kirib boʻlmadi. Qayta urinib koʻring yoki rahbarga murojaat qiling.","Ин воридшавӣ кор накард. Бори дигар кӯшиш кунед ё ба роҳбар муроҷиат кунед.","Bu giriş çalışmadı. Tekrar deneyin veya yöneticiye başvurun.","此登录方式无效。请重试或联系负责人。","මෙම පිවිසුම ක්‍රියා කළේ නැත. නැවත උත්සාහ කරන්න හෝ කළමනාකරු හමුවන්න.","Cet accès n’a pas fonctionné. Réessayez ou adressez-vous au responsable.","Diese Anmeldung hat nicht funktioniert. Versuchen Sie es erneut oder wenden Sie sich an den Leiter.","Este acceso no funcionó. Inténtelo otra vez o hable con el responsable.","วิธีเข้านี้ใช้ไม่ได้ ลองอีกครั้งหรือติดต่อหัวหน้า","ይህ መግቢያ አልሰራም። እንደገና ይሞክሩ ወይም ኃላፊውን ያነጋግሩ።","እዚ መእተዊ ኣይሰርሐን። ደጊምካ ፈትን ወይ ንሓላፊ ተወከስ።","הכניסה הזו לא הצליחה. נסו שוב או פנו למנהל.","This sign-in did not work. Try again or see the manager."],"keyAdded":["Запасной вход подключён.","تم تفعيل الدخول الاحتياطي.","Zaxira kirish ulandi.","Воридшавии эҳтиётӣ пайваст шуд.","Yedek giriş eklendi.","备用登录已添加。","අමතර පිවිසුම එක් කරන ලදී.","Accès de secours ajouté.","Ersatzanmeldung hinzugefügt.","Acceso de reserva añadido.","เพิ่มวิธีเข้าสำรองแล้ว","ተጠባባቂ መግቢያ ተጨምሯል።","ተጠባባቒ መእተዊ ተወሲኹ።","הכניסה החלופית נוספה.","Backup sign-in added."],"keyNot":["Запасной вход не подключён.","لم يتم تفعيل الدخول الاحتياطي.","Zaxira kirish ulanmadi.","Воридшавии эҳтиётӣ пайваст нашуд.","Yedek giriş eklenmedi.","备用登录未添加。","අමතර පිවිසුම එක් කළේ නැත.","Accès de secours non ajouté.","Ersatzanmeldung nicht hinzugefügt.","Acceso de reserva no añadido.","ยังไม่ได้เพิ่มวิธีเข้าสำรอง","ተጠባባቂ መግቢያ አልተጨመረም።","ተጠባባቒ መእተዊ ኣይተወሰኸን።","הכניסה החלופית לא נוספה.","Backup sign-in was not added."],"wait":["Подождите…","يرجى الانتظار…","Kuting…","Интизор шавед…","Bekleyin…","请稍候…","රැඳී සිටින්න…","Patientez…","Bitte warten…","Espere…","กรุณารอ…","እባክዎ ይጠብቁ…","በጃኻ ተጸበ…","נא להמתין…","Please wait…"],"updated":["Обновлено в {t}","تم التحديث في {t}","Yangilandi: {t}","Навсозӣ шуд: {t}","Güncellendi: {t}","更新时间：{t}","යාවත්කාලීන කළේ {t}","Actualisé à {t}","Aktualisiert um {t}","Actualizado a las {t}","อัปเดตเมื่อ {t}","የታደሰው፦ {t}","ዝተሓደሰሉ፦ {t}","עודכן בשעה {t}","Updated at {t}"],"noData":["Нет связи или доступа. Данные на экране могут устареть.","لا يوجد اتصال أو صلاحية. قد تكون البيانات المعروضة قديمة.","Aloqa yoki ruxsat yoʻq. Ekrandagi maʼlumotlar eskirgan boʻlishi mumkin.","Алоқа ё дастрасӣ нест. Маълумоти экран метавонад кӯҳна бошад.","Bağlantı veya erişim yok. Ekrandaki veriler eski olabilir.","无网络或无权限。屏幕上的数据可能已过时。","සම්බන්ධතාවයක් හෝ අවසරයක් නැත. තිරයේ දත්ත පැරණි විය හැක.","Pas de réseau ou d’accès. Les données affichées peuvent être anciennes.","Keine Verbindung oder kein Zugriff. Die Anzeige kann veraltet sein.","Sin conexión o sin acceso. Los datos en pantalla pueden estar anticuados.","ไม่มีสัญญาณหรือไม่มีสิทธิ์ ข้อมูลบนหน้าจออาจไม่เป็นปัจจุบัน","ግንኙነት ወይም ፈቃድ የለም። በስክሪኑ ላይ ያለው መረጃ ያረጀ ሊሆን ይችላል።","ርክብ ወይ ፍቓድ የለን። ኣብ ስክሪን ዘሎ ሓበሬታ ዝኣረገ ክኸውን ይኽእል።","אין חיבור או הרשאה. ייתכן שהנתונים במסך אינם עדכניים.","No connection or access. The data on screen may be out of date."],"retry":["Не удалось. Проверьте связь и попробуйте ещё раз.","لم تنجح العملية. تحقق من الاتصال وحاول مرة أخرى.","Amalga oshmadi. Aloqani tekshirib, qayta urinib koʻring.","Нашуд. Алоқаро санҷед ва бори дигар кӯшиш кунед.","Olmadı. Bağlantıyı kontrol edip tekrar deneyin.","未成功。请检查网络后重试。","අසාර්ථකයි. සම්බන්ධතාව පරීක්ෂා කර නැවත උත්සාහ කරන්න.","Échec. Vérifiez la connexion et réessayez.","Nicht gelungen. Prüfen Sie die Verbindung und versuchen Sie es erneut.","No se pudo. Compruebe la conexión e inténtelo otra vez.","ไม่สำเร็จ ตรวจสอบสัญญาณแล้วลองอีกครั้ง","አልተሳካም። ግንኙነቱን አረጋግጠው እንደገና ይሞክሩ።","ኣይተዓወተን። ርክብ ኣረጋጊጽካ ደጊምካ ፈትን።","הפעולה נכשלה. בדקו את החיבור ונסו שוב.","That did not work. Check the connection and try again."],"camOn":["Включить камеру","تشغيل الكاميرا","Kamerani yoqish","Камераро фаъол кардан","Kamerayı aç","打开相机","කැමරාව සක්‍රිය කරන්න","Activer la caméra","Kamera einschalten","Activar la cámara","เปิดกล้อง","ካሜራውን ክፈት","ካመራ ክፈት","הפעלת המצלמה","Turn on camera"],"camShot":["Сделать снимок","التقاط صورة","Suratga olish","Акс гирифтан","Fotoğraf çek","拍照","ඡායාරූපයක් ගන්න","Prendre la photo","Foto aufnehmen","Tomar la foto","ถ่ายรูป","ፎቶ አንሳ","ስእሊ ኣልዕል","צילום","Take photo"],"camAgain":["Переснять","إعادة التصوير","Qayta suratga olish","Аз нав акс гирифтан","Yeniden çek","重新拍照","නැවත ගන්න","Reprendre la photo","Neu aufnehmen","Repetir la foto","ถ่ายใหม่","እንደገና አንሳ","ደጊምካ ኣልዕል","צילום מחדש","Retake"],"camFail":["Камера недоступна. Разрешите доступ к камере и откройте страницу в Chrome или Safari.","الكاميرا غير متاحة. اسمح بالوصول إلى الكاميرا وافتح الصفحة في Chrome أو Safari.","Kamera ishlamayapti. Kameraga ruxsat bering va sahifani Chrome yoki Safari’da oching.","Камера дастрас нест. Ба камера иҷозат диҳед ва саҳифаро дар Chrome ё Safari кушоед.","Kamera kullanılamıyor. Kameraya izin verin ve sayfayı Chrome veya Safari’de açın.","相机不可用。请允许使用相机，并在 Chrome 或 Safari 中打开此页面。","කැමරාව භාවිත කළ නොහැක. කැමරාවට අවසර දී පිටුව Chrome හෝ Safari හි විවෘත කරන්න.","Caméra indisponible. Autorisez la caméra et ouvrez la page dans Chrome ou Safari.","Kamera nicht verfügbar. Erlauben Sie den Zugriff und öffnen Sie die Seite in Chrome oder Safari.","Cámara no disponible. Permita el acceso y abra la página en Chrome o Safari.","ใช้กล้องไม่ได้ อนุญาตให้ใช้กล้องและเปิดหน้านี้ใน Chrome หรือ Safari","ካሜራው አይገኝም። ለካሜራው ፈቃድ ይስጡና ገጹን በChrome ወይም Safari ይክፈቱ።","ካመራ ኣይተረኽበን። ንካመራ ፍቓድ ሃብ እሞ ነቲ ገጽ ብChrome ወይ Safari ክፈቶ።","המצלמה אינה זמינה. אשרו גישה למצלמה ופתחו את הדף ב-Chrome או ב-Safari.","The camera is not available. Allow camera access and open the page in Chrome or Safari."],"photoBad":["Снимок не принят. Сделайте новый.","لم تُقبل الصورة. التقط صورة جديدة.","Surat qabul qilinmadi. Yangisini oling.","Акс қабул нашуд. Акси нав гиред.","Fotoğraf kabul edilmedi. Yenisini çekin.","照片未被接受。请重新拍摄。","ඡායාරූපය පිළිගත්තේ නැත. අලුත් එකක් ගන්න.","Photo refusée. Prenez-en une nouvelle.","Foto nicht angenommen. Nehmen Sie ein neues auf.","Foto no aceptada. Tome otra.","รูปไม่ผ่าน กรุณาถ่ายใหม่","ፎቶው ተቀባይነት አላገኘም። አዲስ ያንሱ።","እቲ ስእሊ ተቐባልነት ኣይረኸበን። ሓድሽ ኣልዕል።","התמונה לא התקבלה. צלמו תמונה חדשה.","The photo was not accepted. Take a new one."],"photoNote":["Лицо целиком, без каски и тёмных очков. Фотографию увидит только руководитель объекта.","الوجه كاملاً، من دون خوذة أو نظارات داكنة. لن يرى الصورة إلا مسؤول الموقع.","Yuz toʻliq koʻrinsin, kaska va qora koʻzoynaksiz. Suratni faqat obyekt rahbari koʻradi.","Чеҳра пурра, бе кулоҳи муҳофизатӣ ва айнаки сиёҳ. Аксро танҳо роҳбари объект мебинад.","Yüzün tamamı görünsün, baret ve koyu gözlük olmasın. Fotoğrafı yalnızca şantiye yöneticisi görür.","请露出整个脸部，不戴安全帽和墨镜。照片仅工地负责人可见。","හිස්වැසුම සහ අඳුරු කණ්ණාඩි නැතිව මුළු මුහුණම පෙනෙන්න. ඡායාරූපය දකින්නේ වැඩබිමේ කළමනාකරු පමණි.","Visage entier, sans casque ni lunettes de soleil. Seul le responsable du chantier verra la photo.","Ganzes Gesicht, ohne Helm und Sonnenbrille. Nur der Bauleiter sieht das Foto.","Rostro completo, sin casco ni gafas oscuras. Solo el responsable de la obra verá la foto.","ให้เห็นใบหน้าทั้งหมด ไม่สวมหมวกนิรภัยหรือแว่นดำ มีเพียงหัวหน้าไซต์งานที่เห็นรูปนี้","ሙሉ ፊት ይታይ፣ ያለ ሄልሜትና ጥቁር መነጽር። ፎቶውን የሚያየው የቦታው ኃላፊ ብቻ ነው።","ምሉእ ገጽ ይርአ፣ ብዘይ ሄልመትን ጸሊም መነጽርን። ነቲ ስእሊ ዝርእዮ ሓላፊ እቲ ቦታ ጥራይ እዩ።","פנים מלאות, בלי קסדה ומשקפי שמש. רק מנהל האתר יראה את התמונה.","Whole face, no helmet or dark glasses. Only the site manager will see the photo."],"photoMine":["Ваш снимок","صورتك","Sizning suratingiz","Акси шумо","Fotoğrafınız","您的照片","ඔබේ ඡායාරූපය","Votre photo","Ihr Foto","Su foto","รูปของคุณ","የእርስዎ ፎቶ","ስእልኻ","התמונה שלך","Your photo"],"reg":["Регистрация на объекте","التسجيل في الموقع","Obyektda roʻyxatdan oʻtish","Бақайдгирӣ дар объект","Şantiye kaydı","工地登记","වැඩබිමේ ලියාපදිංචිය","Inscription sur le chantier","Anmeldung auf der Baustelle","Registro en la obra","ลงทะเบียนเข้าไซต์งาน","በግንባታ ቦታ መመዝገብ","ምዝገባ ኣብ ቦታ ህንጻ","רישום באתר","Site registration"],"regFix":["Исправьте регистрацию","صحّح التسجيل","Roʻyxatdan oʻtishni tuzating","Бақайдгириро ислоҳ кунед","Kaydı düzeltin","请修改登记信息","ලියාපදිංචිය නිවැරදි කරන්න","Corrigez l’inscription","Korrigieren Sie die Anmeldung","Corrija el registro","แก้ไขการลงทะเบียน","ምዝገባውን ያስተካክሉ","ምዝገባ ኣዐሪ","תקנו את הרישום","Correct the registration"],"regTest":["Тест: указывайте только вымышленные данные.","اختبار: أدخل بيانات وهمية فقط.","Sinov: faqat toʻqima maʼlumot kiriting.","Санҷиш: танҳо маълумоти сохта нависед.","Test: yalnızca uydurma bilgi girin.","测试：请只填写虚构信息。","පරීක්ෂණය: මනඃකල්පිත දත්ත පමණක් ඇතුළත් කරන්න.","Test : n’indiquez que des données fictives.","Test: Geben Sie nur erfundene Daten ein.","Prueba: escriba solo datos ficticios.","ทดสอบ: กรอกข้อมูลสมมติเท่านั้น","ሙከራ፦ ምናባዊ መረጃ ብቻ ያስገቡ።","ፈተነ፦ ምናባዊ ሓበሬታ ጥራይ ኣእቱ።","בדיקה: הזינו נתונים בדויים בלבד.","Test: enter fictional data only."],"name":["Имя и фамилия","الاسم واسم العائلة","Ism va familiya","Ном ва насаб","Ad ve soyad","姓名","නම සහ වාසගම","Prénom et nom","Vor- und Nachname","Nombre y apellidos","ชื่อและนามสกุล","ስምና የአባት ስም","ስምን ስም ኣቦን","שם פרטי ושם משפחה","First and last name"],"company":["Компания или подрядчик","الشركة أو المقاول","Kompaniya yoki pudratchi","Ширкат ё пудратчӣ","Şirket veya yüklenici","公司或承包商","සමාගම හෝ කොන්ත්‍රාත්කරු","Entreprise ou sous-traitant","Firma oder Subunternehmer","Empresa o contratista","บริษัทหรือผู้รับเหมา","ኩባንያ ወይም ተቋራጭ","ኩባንያ ወይ ተቋራጺ","חברה או קבלן","Company or contractor"],"trade":["Специальность","المهنة","Mutaxassislik","Ихтисос","Meslek","工种","වෘත්තිය","Métier","Beruf","Oficio","ตำแหน่งงาน","ሙያ","ሞያ","מקצוע","Trade"],"send":["Отправить на проверку","إرسال للمراجعة","Tekshiruvga yuborish","Барои санҷиш фиристодан","Kontrole gönder","提交审核","පරීක්ෂාවට යවන්න","Envoyer pour vérification","Zur Prüfung senden","Enviar a revisión","ส่งให้ตรวจสอบ","ለማረጋገጫ ላክ","ንምርመራ ስደድ","שליחה לבדיקה","Send for review"],"fill":["Заполните все поля.","املأ جميع الحقول.","Barcha maydonlarni toʻldiring.","Ҳамаи майдонҳоро пур кунед.","Tüm alanları doldurun.","请填写所有栏目。","සියලු ක්ෂේත්‍ර පුරවන්න.","Remplissez tous les champs.","Füllen Sie alle Felder aus.","Rellene todos los campos.","กรอกข้อมูลให้ครบทุกช่อง","ሁሉንም ቦታዎች ይሙሉ።","ኩሎም ቦታታት ምልኣዮም።","מלאו את כל השדות.","Fill in all fields."],"needPhoto":["Сначала сделайте снимок.","التقط الصورة أولاً.","Avval suratga oling.","Аввал акс гиред.","Önce fotoğraf çekin.","请先拍照。","පළමුව ඡායාරූපයක් ගන්න.","Prenez d’abord la photo.","Nehmen Sie zuerst ein Foto auf.","Primero tome la foto.","กรุณาถ่ายรูปก่อน","መጀመሪያ ፎቶ ያንሱ።","ቅድም ስእሊ ኣልዕል።","צלמו תמונה תחילה.","Take the photo first."],"regSent":["Регистрация отправлена. Покажите руководителю оригинал документа.","تم إرسال التسجيل. اعرض أصل الوثيقة على المسؤول.","Roʻyxatdan oʻtish yuborildi. Rahbarga hujjat aslini koʻrsating.","Бақайдгирӣ фиристода шуд. Ба роҳбар асли ҳуҷҷатро нишон диҳед.","Kayıt gönderildi. Belgenin aslını yöneticiye gösterin.","登记已提交。请向负责人出示证件原件。","ලියාපදිංචිය යවන ලදී. ලේඛනයේ මුල් පිටපත කළමනාකරුට පෙන්වන්න.","Inscription envoyée. Montrez l’original du document au responsable.","Anmeldung gesendet. Zeigen Sie dem Leiter das Originaldokument.","Registro enviado. Muestre el documento original al responsable.","ส่งการลงทะเบียนแล้ว แสดงเอกสารตัวจริงต่อหัวหน้า","ምዝገባው ተልኳል። ዋናውን ሰነድ ለኃላፊው ያሳዩ።","ምዝገባ ተላኢኹ። ነቲ ኦሪጅናል ሰነድ ንሓላፊ ኣርእዮ።","הרישום נשלח. הציגו למנהל את המסמך המקורי.","Registration sent. Show the manager your original document."],"siteBad":["Этот QR-код больше не действует. Попросите новый.","رمز QR هذا لم يعد صالحاً. اطلب رمزاً جديداً.","Bu QR-kod endi ishlamaydi. Yangisini soʻrang.","Ин QR-код дигар эътибор надорад. Коди нав пурсед.","Bu QR kod artık geçerli değil. Yenisini isteyin.","此二维码已失效。请索取新码。","මෙම QR කේතය තවදුරටත් වලංගු නැත. අලුත් එකක් ඉල්ලන්න.","Ce code QR n’est plus valable. Demandez-en un nouveau.","Dieser QR-Code gilt nicht mehr. Bitten Sie um einen neuen.","Este código QR ya no es válido. Pida uno nuevo.","คิวอาร์โค้ดนี้ใช้ไม่ได้แล้ว ขอโค้ดใหม่","ይህ QR ኮድ ከእንግዲህ አይሰራም። አዲስ ይጠይቁ።","እዚ QR ኮድ ድሕሪ ሕጂ ኣይሰርሕን። ሓድሽ ሕተት።","קוד ה-QR הזה כבר אינו תקף. בקשו קוד חדש.","This QR code is no longer valid. Ask for a new one."],"siteClosed":["Регистрация закрыта. Обратитесь к руководителю.","التسجيل مغلق. راجع المسؤول.","Roʻyxatdan oʻtish yopiq. Rahbarga murojaat qiling.","Бақайдгирӣ баста аст. Ба роҳбар муроҷиат кунед.","Kayıt kapalı. Yöneticiye başvurun.","登记已关闭。请联系负责人。","ලියාපදිංචිය වසා ඇත. කළමනාකරු හමුවන්න.","Inscription fermée. Adressez-vous au responsable.","Anmeldung geschlossen. Wenden Sie sich an den Leiter.","Registro cerrado. Hable con el responsable.","ปิดรับลงทะเบียนแล้ว ติดต่อหัวหน้า","ምዝገባው ተዘግቷል። ኃላፊውን ያነጋግሩ።","ምዝገባ ተዓጽዩ። ንሓላፊ ተወከስ።","הרישום סגור. פנו למנהל.","Registration is closed. See the manager."],"siteBusy":["Сейчас слишком много регистраций. Попробуйте позже.","يوجد عدد كبير من التسجيلات الآن. حاول لاحقاً.","Hozir roʻyxatdan oʻtuvchilar juda koʻp. Keyinroq urinib koʻring.","Ҳоло бақайдгирӣ хеле зиёд аст. Баъдтар кӯшиш кунед.","Şu anda çok fazla kayıt var. Daha sonra deneyin.","当前登记人数过多。请稍后再试。","දැන් ලියාපදිංචි වීම් වැඩියි. පසුව උත්සාහ කරන්න.","Trop d’inscriptions en ce moment. Réessayez plus tard.","Zurzeit zu viele Anmeldungen. Versuchen Sie es später.","Hay demasiados registros ahora. Inténtelo más tarde.","ขณะนี้มีผู้ลงทะเบียนมากเกินไป ลองใหม่ภายหลัง","አሁን በጣም ብዙ ምዝገባዎች አሉ። ቆየት ብለው ይሞክሩ።","ሕጂ ኣዝዩ ብዙሕ ምዝገባ ኣሎ። ጸኒሕካ ፈትን።","יש כעת יותר מדי רישומים. נסו מאוחר יותר.","Too many registrations right now. Try again later."],"known":["На этом телефоне уже регистрировались. Войдите, чтобы не проходить регистрацию снова.","سبق التسجيل من هذا الهاتف. سجّل الدخول حتى لا تكرر التسجيل.","Bu telefonda avval roʻyxatdan oʻtilgan. Qayta roʻyxatdan oʻtmaslik uchun kiring.","Дар ин телефон аллакай ба қайд гирифта шудаанд. Барои такрор накардани бақайдгирӣ ворид шавед.","Bu telefonda daha önce kayıt yapılmış. Yeniden kaydolmamak için giriş yapın.","此手机已登记过。请直接登录，无需再次登记。","මෙම දුරකථනයෙන් දැනටමත් ලියාපදිංචි වී ඇත. නැවත ලියාපදිංචි නොවීමට පිවිසෙන්න.","Une inscription existe déjà sur ce téléphone. Connectez-vous pour ne pas recommencer.","Auf diesem Telefon gibt es schon eine Anmeldung. Melden Sie sich an, statt sich neu zu registrieren.","Ya hay un registro en este teléfono. Entre para no registrarse otra vez.","โทรศัพท์นี้เคยลงทะเบียนแล้ว เข้าสู่ระบบเพื่อไม่ต้องลงทะเบียนซ้ำ","በዚህ ስልክ ቀድሞ ምዝገባ ተደርጓል። እንደገና ላለመመዝገብ ይግቡ።","ኣብዚ ስልኪ ቅድሚ ሕጂ ምዝገባ ተገይሩ እዩ። ዳግማይ ንኸይትምዝገብ እቶ።","בטלפון הזה כבר בוצע רישום. היכנסו כדי לא להירשם שוב.","This phone has already been registered. Sign in instead of registering again."],"another":["Зарегистрировать другого работника","تسجيل عامل آخر","Boshqa ishchini roʻyxatdan oʻtkazish","Коргари дигарро ба қайд гирифтан","Başka bir işçi kaydet","登记另一名工人","වෙනත් සේවකයෙකු ලියාපදිංචි කරන්න","Inscrire un autre ouvrier","Anderen Arbeiter registrieren","Registrar a otro trabajador","ลงทะเบียนคนงานคนอื่น","ሌላ ሠራተኛ መዝግብ","ካልእ ሰራሕተኛ መዝግብ","רישום עובד אחר","Register another worker"],"restored":["Вход восстановлен, разделы сохранены.","تمت استعادة الدخول، والأقسام محفوظة.","Kirish tiklandi, boʻlimlar saqlangan.","Воридшавӣ барқарор шуд, бахшҳо нигоҳ дошта шудаанд.","Giriş geri yüklendi, bölümler kayıtlı.","登录已恢复，章节记录已保留。","පිවිසුම නැවත ලබා දුනි, කොටස් සුරැකී ඇත.","Accès rétabli, sections conservées.","Zugang wiederhergestellt, Abschnitte gespeichert.","Acceso recuperado, secciones guardadas.","กู้คืนการเข้าใช้แล้ว หัวข้อถูกบันทึกไว้","መግቢያው ተመልሷል፣ ክፍሎቹ ተቀምጠዋል።","መእተዊ ተመሊሱ፣ ክፍልታት ተዓቂቦም ኣለዉ።","הכניסה שוחזרה, הפרקים נשמרו.","Access restored, sections kept."],"returned":["Руководитель вернул регистрацию: {r}","أعاد المسؤول التسجيل: {r}","Rahbar roʻyxatni qaytardi: {r}","Роҳбар бақайдгириро баргардонд: {r}","Yönetici kaydı geri gönderdi: {r}","负责人退回了登记：{r}","කළමනාකරු ලියාපදිංචිය ආපසු එවීය: {r}","Le responsable a renvoyé l’inscription : {r}","Der Leiter hat die Anmeldung zurückgegeben: {r}","El responsable devolvió el registro: {r}","หัวหน้าส่งการลงทะเบียนกลับ: {r}","ኃላፊው ምዝገባውን መልሷል፦ {r}","ሓላፊ ነቲ ምዝገባ መሊስዎ፦ {r}","המנהל החזיר את הרישום: {r}","The manager returned the registration: {r}"],"rPhoto":["лицо плохо видно","الوجه غير واضح","yuz yaxshi koʻrinmaydi","чеҳра хуб намоён нест","yüz iyi görünmüyor","脸部不清楚","මුහුණ පැහැදිලි නැත","visage peu visible","Gesicht schlecht zu sehen","el rostro no se ve bien","เห็นใบหน้าไม่ชัด","ፊቱ በደንብ አይታይም","ገጽ ብንጹር ኣይርአን","הפנים לא נראות היטב","the face is not clear"],"rDoc":["данные не совпали с документом","البيانات لا تطابق الوثيقة","maʼlumotlar hujjatga mos emas","маълумот ба ҳуҷҷат мувофиқ нест","bilgiler belgeyle uyuşmuyor","信息与证件不符","දත්ත ලේඛනයට ගැළපෙන්නේ නැත","les données ne correspondent pas au document","Daten stimmen nicht mit dem Dokument überein","los datos no coinciden con el documento","ข้อมูลไม่ตรงกับเอกสาร","መረጃው ከሰነዱ ጋር አይዛመድም","ሓበሬታ ምስ ሰነድ ኣይሰማማዕን","הפרטים אינם תואמים למסמך","the details do not match the document"],"rData":["ошибка в данных","خطأ في البيانات","maʼlumotlarda xato","хато дар маълумот","bilgilerde hata","信息有误","දත්තවල දෝෂයක්","erreur dans les données","Fehler in den Daten","error en los datos","ข้อมูลผิด","በመረጃው ውስጥ ስህተት አለ","ጌጋ ኣብ ሓበሬታ","טעות בפרטים","an error in the details"],"rOther":["уточните у руководителя","استفسر من المسؤول","rahbardan soʻrang","аз роҳбар пурсед","yöneticiye sorun","请询问负责人","කළමනාකරුගෙන් විමසන්න","voir avec le responsable","bitte beim Leiter nachfragen","consulte al responsable","สอบถามหัวหน้า","ኃላፊውን ይጠይቁ","ንሓላፊ ሕተት","בררו עם המנהל","ask the manager"],"pending":["Регистрация ждёт проверки","التسجيل بانتظار المراجعة","Roʻyxatdan oʻtish tekshiruvni kutmoqda","Бақайдгирӣ санҷишро интизор аст","Kayıt kontrol bekliyor","登记等待审核","ලියාපදිංචිය පරීක්ෂාව බලාපොරොත්තුවෙන්","Inscription en attente de vérification","Anmeldung wartet auf Prüfung","Registro pendiente de revisión","การลงทะเบียนรอการตรวจสอบ","ምዝገባው ማረጋገጫ እየጠበቀ ነው","ምዝገባ ምርመራ ይጽበ ኣሎ","הרישום ממתין לבדיקה","Registration awaiting review"],"pendingHelp":["Подойдите к руководителю и покажите оригинал документа. Затем нажмите «Обновить».","توجّه إلى المسؤول واعرض أصل الوثيقة، ثم اضغط «تحديث».","Rahbarga boring va hujjat aslini koʻrsating. Soʻng «Yangilash»ni bosing.","Ба назди роҳбар равед ва асли ҳуҷҷатро нишон диҳед. Баъд «Навсозӣ»-ро пахш кунед.","Yöneticiye gidin ve belgenin aslını gösterin. Sonra «Yenile»ye basın.","请到负责人处出示证件原件，然后点击“刷新”。","කළමනාකරු වෙත ගොස් ලේඛනයේ මුල් පිටපත පෙන්වන්න. ඉන්පසු «යාවත්කාලීන කරන්න» ඔබන්න.","Allez voir le responsable avec l’original du document. Puis appuyez sur « Actualiser ».","Gehen Sie mit dem Originaldokument zum Leiter. Tippen Sie dann auf „Aktualisieren“.","Vaya al responsable y muestre el documento original. Luego pulse «Actualizar».","ไปพบหัวหน้าและแสดงเอกสารตัวจริง แล้วกด «รีเฟรช»","ወደ ኃላፊው ሄደው ዋናውን ሰነድ ያሳዩ። ከዚያ «አድስ» ይጫኑ።","ናብ ሓላፊ ኬድካ ነቲ ኦሪጅናል ሰነድ ኣርእይ። ድሕሪኡ «ኣሐድስ» ጠውቕ።","גשו למנהל והציגו את המסמך המקורי. לאחר מכן לחצו על «רענון».","Go to the manager and show your original document. Then press “Refresh”."],"mine":["Мои разделы","أقسامي","Mening boʻlimlarim","Бахшҳои ман","Bölümlerim","我的章节","මගේ කොටස්","Mes sections","Meine Abschnitte","Mis secciones","หัวข้อของฉัน","የእኔ ክፍሎች","ክፍልታተይ","הפרקים שלי","My sections"],"done":["Пройдено: {n} из {m}","تم إنجاز {n} من {m}","Oʻtildi: {n} / {m}","Гузашт: {n} аз {m}","Tamamlanan: {n} / {m}","已完成：{n} / {m}","සම්පූර්ණයි: {n} / {m}","Terminé : {n} sur {m}","Erledigt: {n} von {m}","Hecho: {n} de {m}","ผ่านแล้ว {n} จาก {m}","የተጠናቀቀ፦ {n} ከ {m}","ዝተዛዘመ፦ {n} ካብ {m}","הושלמו {n} מתוך {m}","Done: {n} of {m}"],"autosave":["Каждый раздел сохраняется сразу. Можно прерваться и продолжить позже.","يُحفظ كل قسم فوراً. يمكنك التوقف والمتابعة لاحقاً.","Har bir boʻlim darhol saqlanadi. Toʻxtab, keyin davom etish mumkin.","Ҳар бахш фавран нигоҳ дошта мешавад. Метавонед таваққуф карда, баъдтар идома диҳед.","Her bölüm hemen kaydedilir. Ara verip sonra devam edebilirsiniz.","每个章节会立即保存。可以中途停下，稍后继续。","සෑම කොටසක්ම වහාම සුරැකේ. නවතා පසුව ඉදිරියට යා හැක.","Chaque section est enregistrée aussitôt. Vous pouvez vous arrêter et continuer plus tard.","Jeder Abschnitt wird sofort gespeichert. Sie können unterbrechen und später weitermachen.","Cada sección se guarda al momento. Puede parar y seguir más tarde.","แต่ละหัวข้อถูกบันทึกทันที หยุดแล้วทำต่อภายหลังได้","እያንዳንዱ ክፍል ወዲያውኑ ይቀመጣል። አቋርጠው በኋላ መቀጠል ይችላሉ።","ነፍሲ ወከፍ ክፍሊ ብኡንብኡ ይዕቀብ። ኣቋሪጽካ ጸኒሕካ ክትቅጽል ትኽእል።","כל פרק נשמר מיד. אפשר להפסיק ולהמשיך מאוחר יותר.","Each section is saved at once. You can stop and continue later."],"complete":["Инструктаж завершён. Руководитель сравнил фотографии.","اكتمل التدريب. قارن المسؤول الصور.","Yoʻriqnoma tugadi. Rahbar suratlarni solishtirdi.","Дастурдиҳӣ анҷом ёфт. Роҳбар аксҳоро муқоиса кард.","Eğitim tamamlandı. Yönetici fotoğrafları karşılaştırdı.","安全培训已完成。负责人已核对照片。","උපදෙස් දීම අවසන්. කළමනාකරු ඡායාරූප සංසන්දනය කළේය.","Formation terminée. Le responsable a comparé les photos.","Unterweisung abgeschlossen. Der Leiter hat die Fotos verglichen.","Instrucción terminada. El responsable comparó las fotos.","อบรมเสร็จแล้ว หัวหน้าเปรียบเทียบรูปแล้ว","ስልጠናው ተጠናቋል። ኃላፊው ፎቶዎቹን አነጻጽሯል።","መምርሒ ተዛዚሙ። ሓላፊ ነቲ ስእልታት ኣነጻጺርዎ።","ההדרכה הושלמה. המנהל השווה את התמונות.","Briefing complete. The manager has compared the photos."],"finalWait":["Все разделы пройдены. Руководитель сравнит фотографии.","أُنجزت جميع الأقسام. سيقارن المسؤول الصور.","Barcha boʻlimlar oʻtildi. Rahbar suratlarni solishtiradi.","Ҳамаи бахшҳо гузаштанд. Роҳбар аксҳоро муқоиса мекунад.","Tüm bölümler tamamlandı. Yönetici fotoğrafları karşılaştıracak.","所有章节已完成。负责人将核对照片。","සියලු කොටස් අවසන්. කළමනාකරු ඡායාරූප සංසන්දනය කරනු ඇත.","Toutes les sections sont terminées. Le responsable comparera les photos.","Alle Abschnitte erledigt. Der Leiter vergleicht die Fotos.","Todas las secciones hechas. El responsable comparará las fotos.","ผ่านครบทุกหัวข้อ หัวหน้าจะเปรียบเทียบรูป","ሁሉም ክፍሎች ተጠናቀዋል። ኃላፊው ፎቶዎቹን ያነጻጽራል።","ኩሎም ክፍልታት ተዛዚሞም። ሓላፊ ነቲ ስእልታት ከነጻጽሮ እዩ።","כל הפרקים הושלמו. המנהל ישווה את התמונות.","All sections done. The manager will compare the photos."],"finalAsk":["Все разделы пройдены. Сделайте итоговый снимок лица.","أُنجزت جميع الأقسام. التقط صورة ختامية لوجهك.","Barcha boʻlimlar oʻtildi. Yuzingizni yakuniy suratga oling.","Ҳамаи бахшҳо гузаштанд. Акси ниҳоии чеҳраро гиред.","Tüm bölümler tamamlandı. Yüzünüzün son fotoğrafını çekin.","所有章节已完成。请拍摄最后的面部照片。","සියලු කොටස් අවසන්. මුහුණේ අවසාන ඡායාරූපය ගන්න.","Toutes les sections sont terminées. Prenez la photo finale du visage.","Alle Abschnitte erledigt. Nehmen Sie das abschließende Gesichtsfoto auf.","Todas las secciones hechas. Tome la foto final del rostro.","ผ่านครบทุกหัวข้อ ถ่ายรูปใบหน้าครั้งสุดท้าย","ሁሉም ክፍሎች ተጠናቀዋል። የመጨረሻውን የፊት ፎቶ ያንሱ።","ኩሎም ክፍልታት ተዛዚሞም። ናይ መወዳእታ ስእሊ ገጽ ኣልዕል።","כל הפרקים הושלמו. צלמו תמונת פנים מסכמת.","All sections done. Take the final photo of your face."],"finalRedo":["Руководитель попросил новый снимок.","طلب المسؤول صورة جديدة.","Rahbar yangi surat soʻradi.","Роҳбар акси нав хост.","Yönetici yeni fotoğraf istedi.","负责人要求重新拍照。","කළමනාකරු අලුත් ඡායාරූපයක් ඉල්ලා ඇත.","Le responsable demande une nouvelle photo.","Der Leiter bittet um ein neues Foto.","El responsable pidió otra foto.","หัวหน้าขอให้ถ่ายรูปใหม่","ኃላፊው አዲስ ፎቶ ጠይቋል።","ሓላፊ ሓድሽ ስእሊ ሓቲቱ።","המנהל ביקש תמונה חדשה.","The manager asked for a new photo."],"sendPhoto":["Отправить фотографию","إرسال الصورة","Suratni yuborish","Аксро фиристодан","Fotoğrafı gönder","发送照片","ඡායාරූපය යවන්න","Envoyer la photo","Foto senden","Enviar la foto","ส่งรูป","ፎቶውን ላክ","ስእሊ ስደድ","שליחת התמונה","Send photo"],"confirm":["Подтвердить прочтение","تأكيد القراءة","Oʻqiganimni tasdiqlash","Хонданро тасдиқ кардан","Okuduğumu onayla","确认已阅读","කියවූ බව තහවුරු කරන්න","Confirmer la lecture","Lesen bestätigen","Confirmar la lectura","ยืนยันว่าอ่านแล้ว","ማንበቤን አረጋግጥ","ከም ዘንበብኩ ኣረጋግጽ","אישור קריאה","Confirm reading"],"saved":["Раздел {n} сохранён","تم حفظ القسم {n}","{n}-boʻlim saqlandi","Бахши {n} нигоҳ дошта шуд","Bölüm {n} kaydedildi","第 {n} 章已保存","{n} වන කොටස සුරැකිණි","Section {n} enregistrée","Abschnitt {n} gespeichert","Sección {n} guardada","บันทึกหัวข้อ {n} แล้ว","ክፍል {n} ተቀምጧል","ክፍሊ {n} ተዓቂቡ","פרק {n} נשמר","Section {n} saved"],"offline":["Нет связи. Раздел ждёт на этом телефоне и отправится сам.","لا يوجد اتصال. القسم محفوظ على هذا الهاتف وسيُرسل تلقائياً.","Aloqa yoʻq. Boʻlim shu telefonda kutmoqda va oʻzi yuboriladi.","Алоқа нест. Бахш дар ин телефон интизор аст ва худкор фиристода мешавад.","Bağlantı yok. Bölüm bu telefonda bekliyor ve kendiliğinden gönderilecek.","无网络。该章节保存在此手机上，将自动发送。","සම්බන්ධතාවයක් නැත. කොටස මෙම දුරකථනයේ රැඳී ඇති අතර ස්වයංක්‍රීයව යවනු ඇත.","Pas de réseau. La section attend sur ce téléphone et partira toute seule.","Keine Verbindung. Der Abschnitt wartet auf diesem Telefon und wird automatisch gesendet.","Sin conexión. La sección espera en este teléfono y se enviará sola.","ไม่มีสัญญาณ หัวข้อนี้รออยู่ในโทรศัพท์และจะส่งเองอัตโนมัติ","ግንኙነት የለም። ክፍሉ በዚህ ስልክ እየጠበቀ ነው፣ በራሱ ይላካል።","ርክብ የለን። እቲ ክፍሊ ኣብዚ ስልኪ ይጽበ ኣሎ፣ ባዕሉ ክስደድ እዩ።","אין חיבור. הפרק ממתין בטלפון ויישלח מעצמו.","No connection. The section waits on this phone and will be sent by itself."],"queued":["Ждёт отправки","بانتظار الإرسال","Yuborishni kutmoqda","Фиристоданро интизор аст","Gönderilmeyi bekliyor","等待发送","යැවීමට රැඳී ඇත","En attente d’envoi","Wartet auf Versand","Pendiente de envío","รอส่ง","መላክን እየጠበቀ","ክስደድ ይጽበ","ממתין לשליחה","Waiting to be sent"],"changed":["Текст инструктажа изменился. Откройте страницу заново.","تغيّر نص التدريب. افتح الصفحة من جديد.","Yoʻriqnoma matni oʻzgardi. Sahifani qayta oching.","Матни дастур тағйир ёфт. Саҳифаро аз нав кушоед.","Eğitim metni değişti. Sayfayı yeniden açın.","培训内容已更改。请重新打开页面。","උපදෙස් පෙළ වෙනස් විය. පිටුව නැවත විවෘත කරන්න.","Le texte a changé. Rouvrez la page.","Der Unterweisungstext wurde geändert. Öffnen Sie die Seite neu.","El texto cambió. Abra la página de nuevo.","เนื้อหาอบรมเปลี่ยนแล้ว เปิดหน้านี้ใหม่","የስልጠናው ጽሑፍ ተቀይሯል። ገጹን እንደገና ይክፈቱ።","ጽሑፍ መምርሒ ተቐይሩ። ነቲ ገጽ ዳግማይ ክፈቶ።","טקסט ההדרכה השתנה. פתחו את הדף מחדש.","The briefing text has changed. Open the page again."],"allowed":["Разрешено","مسموح","Ruxsat etiladi","Иҷозат аст","İzin verilenler","允许","අවසර ඇත","Autorisé","Erlaubt","Permitido","อนุญาต","የተፈቀደ","ዝተፈቕደ","מותר","Allowed"],"forbidden":["Запрещено","ممنوع","Taqiqlanadi","Манъ аст","Yasaklar","禁止","තහනම්","Interdit","Verboten","Prohibido","ห้าม","የተከለከለ","ዝተኸልከለ","אסור","Forbidden"],"ppe":["Средства защиты","معدات الوقاية","Himoya vositalari","Воситаҳои муҳофизатӣ","Koruyucu donanım","防护用品","ආරක්ෂක උපකරණ","Équipements de protection","Schutzausrüstung","Equipo de protección","อุปกรณ์ป้องกัน","የመከላከያ መሣሪያዎች","መከላኸሊ መሳርሒታት","ציוד מגן","Protective equipment"],"preCheck":["До начала работы","قبل بدء العمل","Ish boshlashdan oldin","Пеш аз оғози кор","İşe başlamadan önce","开工前","වැඩ ආරම්භ කිරීමට පෙර","Avant de commencer","Vor Arbeitsbeginn","Antes de empezar","ก่อนเริ่มงาน","ሥራ ከመጀመሩ በፊት","ቅድሚ ምጅማር ስራሕ","לפני תחילת העבודה","Before starting work"],"stopWork":["Когда остановить работу","متى يجب إيقاف العمل","Ishni qachon toʻxtatish kerak","Кай корро бояд қатъ кард","İş ne zaman durdurulmalı","何时停止工作","වැඩ නැවැත්විය යුත්තේ කවදාද","Quand arrêter le travail","Wann die Arbeit zu stoppen ist","Cuándo parar el trabajo","เมื่อใดต้องหยุดงาน","ሥራ መቼ መቆም አለበት","ስራሕ መዓስ ደው ይብል","מתי לעצור את העבודה","When to stop work"],"contact":["К кому обращаться","بمن تتصل","Kimga murojaat qilish","Ба кӣ муроҷиат кардан","Kime başvurulur","联系人","සම්බන්ධ කර ගත යුත්තේ","Qui contacter","Ansprechpartner","A quién acudir","ติดต่อใคร","ማንን ማነጋገር","ንመን ትውከስ","למי לפנות","Who to contact"],"journal":["Журнал инструктажей","سجل التدريبات","Yoʻriqnomalar jurnali","Дафтари дастурдиҳӣ","Eğitim kayıtları","安全培训记录","උපදෙස් සටහන් පොත","Registre des formations","Unterweisungsjournal","Registro de instrucciones","บันทึกการอบรม","የስልጠና መዝገብ","መዝገብ መምርሒታት","יומן הדרכות","Briefing journal"],"toReview":["Ждут проверки документа: {n}","بانتظار فحص الوثيقة: {n}","Hujjat tekshiruvini kutmoqda: {n}","Санҷиши ҳуҷҷатро интизоранд: {n}","Belge kontrolü bekleyen: {n}","等待核验证件：{n}","ලේඛන පරීක්ෂාව බලාපොරොත්තුවෙන්: {n}","Documents à vérifier : {n}","Dokumentprüfung offen: {n}","Pendientes de revisar documento: {n}","รอตรวจเอกสาร: {n}","የሰነድ ማረጋገጫ የሚጠብቁ፦ {n}","ምርመራ ሰነድ ዝጽበዩ፦ {n}","ממתינים לבדיקת מסמך: {n}","Awaiting document check: {n}"],"openPhoto":["Открыть фотографию","فتح الصورة","Suratni ochish","Аксро кушодан","Fotoğrafı aç","打开照片","ඡායාරූපය විවෘත කරන්න","Ouvrir la photo","Foto öffnen","Abrir la foto","เปิดรูป","ፎቶውን ክፈት","ስእሊ ክፈት","פתיחת התמונה","Open photo"],"whichDoc":["Какой документ показан?","ما الوثيقة المعروضة؟","Qaysi hujjat koʻrsatildi?","Кадом ҳуҷҷат нишон дода шуд?","Hangi belge gösterildi?","出示的是哪种证件？","පෙන්වූයේ කුමන ලේඛනයද?","Quel document est présenté ?","Welches Dokument wurde gezeigt?","¿Qué documento se mostró?","แสดงเอกสารใด","የትኛው ሰነድ ታይቷል?","ኣየናይ ሰነድ ተራእዩ?","איזה מסמך הוצג?","Which document was shown?"],"passport":["Паспорт","جواز سفر","Pasport","Шиноснома","Pasaport","护照","විදේශ ගමන් බලපත්‍රය","Passeport","Reisepass","Pasaporte","หนังสือเดินทาง","ፓስፖርት","ፓስፖርት","דרכון","Passport"],"idcard":["Удостоверение личности","بطاقة هوية","Shaxsiy guvohnoma","Шаҳодатномаи шахсӣ","Kimlik kartı","身份证","හැඳුනුම්පත","Carte d’identité","Personalausweis","Documento de identidad","บัตรประจำตัว","የመታወቂያ ካርድ","መንነት ካርድ","תעודת זהות","Identity card"],"otherDoc":["Другой документ с фотографией","وثيقة أخرى تحمل صورة","Suratli boshqa hujjat","Ҳуҷҷати дигар бо акс","Fotoğraflı başka belge","其他带照片的证件","ඡායාරූපය සහිත වෙනත් ලේඛනයක්","Autre document avec photo","Anderes Dokument mit Foto","Otro documento con foto","เอกสารอื่นที่มีรูปถ่าย","ሌላ ፎቶ ያለው ሰነድ","ካልእ ስእሊ ዘለዎ ሰነድ","מסמך אחר עם תמונה","Another document with a photo"],"original":["Оригинал документа у меня в руках: лицо и имя совпадают","أصل الوثيقة بين يدي: الوجه والاسم متطابقان","Hujjat asli qoʻlimda: yuz va ism mos","Асли ҳуҷҷат дар дасти ман: чеҳра ва ном мувофиқанд","Belgenin aslı elimde: yüz ve ad uyuşuyor","证件原件在我手中：面容和姓名相符","ලේඛනයේ මුල් පිටපත මා අත ඇත: මුහුණ සහ නම ගැළපේ","J’ai l’original en main : visage et nom correspondent","Das Original liegt mir vor: Gesicht und Name stimmen überein","Tengo el original en la mano: rostro y nombre coinciden","ฉันถือเอกสารตัวจริงอยู่ ใบหน้าและชื่อตรงกัน","ዋናው ሰነድ በእጄ ነው፦ ፊትና ስም ይዛመዳሉ","ኦሪጅናል ሰነድ ኣብ ኢደይ ኣሎ፦ ገጽን ስምን ይሰማምዑ","המסמך המקורי בידיי: הפנים והשם תואמים","I am holding the original document: face and name match"],"noCopy":["Копия и номер документа не сохраняются.","لا تُحفظ نسخة الوثيقة ولا رقمها.","Hujjat nusxasi va raqami saqlanmaydi.","Нусха ва рақами ҳуҷҷат нигоҳ дошта намешавад.","Belgenin kopyası ve numarası saklanmaz.","不保存证件副本和号码。","ලේඛනයේ පිටපත සහ අංකය සුරැකෙන්නේ නැත.","Ni copie ni numéro du document ne sont conservés.","Kopie und Nummer des Dokuments werden nicht gespeichert.","No se guarda copia ni número del documento.","ไม่บันทึกสำเนาและเลขที่เอกสาร","የሰነዱ ቅጂና ቁጥር አይቀመጥም።","ቅዳሕን ቁጽርን ሰነድ ኣይዕቀብን።","עותק ומספר המסמך אינם נשמרים.","No copy or number of the document is stored."],"approve":["Утвердить","موافقة","Tasdiqlash","Тасдиқ кардан","Onayla","批准","අනුමත කරන්න","Approuver","Genehmigen","Aprobar","อนุมัติ","አጽድቅ","ኣጽድቕ","אישור","Approve"],"reject":["Отклонить","رفض","Rad etish","Рад кардан","Reddet","拒绝","ප්‍රතික්ෂේප කරන්න","Refuser","Ablehnen","Rechazar","ปฏิเสธ","ውድቅ አድርግ","ንጸግ","דחייה","Reject"],"needCheck":["Заполните все отметки.","أكمل جميع العلامات المطلوبة.","Barcha belgilarni toʻldiring.","Ҳамаи қайдҳоро пур кунед.","Tüm işaretleri tamamlayın.","请完成所有勾选。","සියලු සලකුණු සම්පූර්ණ කරන්න.","Complétez toutes les cases.","Füllen Sie alle Angaben aus.","Complete todas las marcas.","กรอกและเลือกให้ครบ","ሁሉንም ምልክቶች ይሙሉ።","ኩሎም ምልክታት ኣማልእ።","השלימו את כל הסימונים.","Complete all the marks."],"compare":["Сравнить фотографии: {n}","مقارنة الصور: {n}","Suratlarni solishtirish: {n}","Аксҳоро муқоиса кардан: {n}","Fotoğrafları karşılaştır: {n}","核对照片：{n}","ඡායාරූප සංසන්දනය: {n}","Photos à comparer : {n}","Fotos vergleichen: {n}","Comparar fotos: {n}","เปรียบเทียบรูป: {n}","ፎቶዎችን አነጻጽር፦ {n}","ስእልታት ኣነጻጽር፦ {n}","השוואת תמונות: {n}","Compare photos: {n}"],"atReg":["При регистрации","عند التسجيل","Roʻyxatdan oʻtishda","Ҳангоми бақайдгирӣ","Kayıt sırasında","登记时","ලියාපදිංචියේදී","À l’inscription","Bei der Anmeldung","En el registro","ตอนลงทะเบียน","በምዝገባ ጊዜ","ኣብ ግዜ ምዝገባ","בעת הרישום","At registration"],"atEnd":["После инструктажа","بعد التدريب","Yoʻriqnomadan keyin","Баъд аз дастурдиҳӣ","Eğitimden sonra","培训后","උපදෙස් දීමෙන් පසු","Après la formation","Nach der Unterweisung","Después de la instrucción","หลังการอบรม","ከስልጠና በኋላ","ድሕሪ መምርሒ","אחרי ההדרכה","After the briefing"],"noPhoto":["Фотографии нет","لا توجد صورة","Surat yoʻq","Акс нест","Fotoğraf yok","没有照片","ඡායාරූපයක් නැත","Pas de photo","Kein Foto","Sin foto","ไม่มีรูป","ፎቶ የለም","ስእሊ የለን","אין תמונה","No photo"],"same":["Это один человек","هو الشخص نفسه","Bu bitta odam","Ин ҳамон шахс аст","Aynı kişi","是同一人","මේ එකම පුද්ගලයාය","C’est la même personne","Dieselbe Person","Es la misma persona","เป็นคนเดียวกัน","ተመሳሳይ ሰው ነው","ሓደ ሰብ እዩ","זה אותו אדם","Same person"],"notSame":["Не совпадает, снять заново","غير مطابق، إعادة التصوير","Mos emas, qayta suratga olish","Мувофиқ нест, аз нав акс гиред","Uyuşmuyor, yeniden çekilsin","不相符，重新拍照","ගැළපෙන්නේ නැත, නැවත ගන්න","Ne correspond pas, refaire la photo","Stimmt nicht überein, neu aufnehmen","No coincide, repetir la foto","ไม่ตรงกัน ให้ถ่ายใหม่","አይዛመድም፣ እንደገና ይነሳ","ኣይሰማማዕን፣ ዳግማይ ይልዓል","לא תואם, לצלם מחדש","Does not match, retake"],"decided":["Решение сохранено","تم حفظ القرار","Qaror saqlandi","Қарор нигоҳ дошта шуд","Karar kaydedildi","决定已保存","තීරණය සුරැකිණි","Décision enregistrée","Entscheidung gespeichert","Decisión guardada","บันทึกการตัดสินใจแล้ว","ውሳኔው ተቀምጧል","ውሳነ ተዓቂቡ","ההחלטה נשמרה","Decision saved"],"stale":["Данные изменились. Нажмите «Обновить».","تغيّرت البيانات. اضغط «تحديث».","Maʼlumotlar oʻzgardi. «Yangilash»ni bosing.","Маълумот тағйир ёфт. «Навсозӣ»-ро пахш кунед.","Veriler değişti. «Yenile»ye basın.","数据已更改。请点击“刷新”。","දත්ත වෙනස් විය. «යාවත්කාලීන කරන්න» ඔබන්න.","Les données ont changé. Appuyez sur « Actualiser ».","Die Daten haben sich geändert. Tippen Sie auf „Aktualisieren“.","Los datos cambiaron. Pulse «Actualizar».","ข้อมูลเปลี่ยนแล้ว กด «รีเฟรช»","መረጃው ተቀይሯል። «አድስ» ይጫኑ።","ሓበሬታ ተቐይሩ። «ኣሐድስ» ጠውቕ።","הנתונים השתנו. לחצו על «רענון».","The data has changed. Press “Refresh”."],"finished":["Инструктаж завершён: {n} из {m}","اكتمل التدريب: {n} من {m}","Yoʻriqnoma tugagan: {n} / {m}","Дастурдиҳӣ анҷом ёфт: {n} аз {m}","Eğitimi tamamlayan: {n} / {m}","已完成培训：{n} / {m}","උපදෙස් අවසන්: {n} / {m}","Formation terminée : {n} sur {m}","Unterweisung abgeschlossen: {n} von {m}","Instrucción terminada: {n} de {m}","อบรมเสร็จแล้ว {n} จาก {m}","ስልጠና ያጠናቀቁ፦ {n} ከ {m}","መምርሒ ዝዛዘሙ፦ {n} ካብ {m}","סיימו הדרכה: {n} מתוך {m}","Briefing complete: {n} of {m}"],"remain":["Остались разделы: {n}","الأقسام المتبقية: {n}","Qolgan boʻlimlar: {n}","Бахшҳои боқимонда: {n}","Kalan bölümler: {n}","剩余章节：{n}","ඉතිරි කොටස්: {n}","Sections restantes : {n}","Offene Abschnitte: {n}","Secciones pendientes: {n}","หัวข้อที่เหลือ: {n}","የቀሩ ክፍሎች፦ {n}","ዝተረፉ ክፍልታት፦ {n}","פרקים שנותרו: {n}","Sections left: {n}"],"nobody":["Пока никого нет","لا يوجد أحد بعد","Hozircha hech kim yoʻq","Ҳоло касе нест","Henüz kimse yok","暂无人员","තවම කිසිවෙකු නැත","Personne pour le moment","Noch niemand","Aún no hay nadie","ยังไม่มีใคร","እስካሁን ማንም የለም","ክሳብ ሕጂ ዋላ ሓደ የለን","אין עדיין אף אחד","Nobody yet"],"siteQr":["QR-код объекта","رمز QR للموقع","Obyekt QR-kodi","QR-коди объект","Şantiye QR kodu","工地二维码","වැඩබිමේ QR කේතය","Code QR du chantier","QR-Code der Baustelle","Código QR de la obra","คิวอาร์โค้ดของไซต์งาน","የግንባታ ቦታ QR ኮድ","QR ኮድ ቦታ ህንጻ","קוד QR של האתר","Site QR code"],"regOpen":["Регистрация открыта","التسجيل مفتوح","Roʻyxatdan oʻtish ochiq","Бақайдгирӣ кушода аст","Kayıt açık","登记已开放","ලියාපදිංචිය විවෘතයි","Inscription ouverte","Anmeldung geöffnet","Registro abierto","เปิดรับลงทะเบียน","ምዝገባው ክፍት ነው","ምዝገባ ክፉት እዩ","הרישום פתוח","Registration is open"],"regShut":["Регистрация закрыта","التسجيل مغلق","Roʻyxatdan oʻtish yopiq","Бақайдгирӣ баста аст","Kayıt kapalı","登记已关闭","ලියාපදිංචිය වසා ඇත","Inscription fermée","Anmeldung geschlossen","Registro cerrado","ปิดรับลงทะเบียน","ምዝገባው ዝግ ነው","ምዝገባ ዕጹው እዩ","הרישום סגור","Registration is closed"],"openReg":["Открыть регистрацию","فتح التسجيل","Roʻyxatdan oʻtishni ochish","Бақайдгириро кушодан","Kaydı aç","开放登记","ලියාපදිංචිය විවෘත කරන්න","Ouvrir l’inscription","Anmeldung öffnen","Abrir el registro","เปิดการลงทะเบียน","ምዝገባውን ክፈት","ምዝገባ ክፈት","פתיחת הרישום","Open registration"],"closeReg":["Закрыть регистрацию","إغلاق التسجيل","Roʻyxatdan oʻtishni yopish","Бақайдгириро бастан","Kaydı kapat","关闭登记","ලියාපදිංචිය වසන්න","Fermer l’inscription","Anmeldung schließen","Cerrar el registro","ปิดการลงทะเบียน","ምዝገባውን ዝጋ","ምዝገባ ዕጸው","סגירת הרישום","Close registration"],"print":["Напечатать","طباعة","Chop etish","Чоп кардан","Yazdır","打印","මුද්‍රණය කරන්න","Imprimer","Drucken","Imprimir","พิมพ์","አትም","ሕተም","הדפסה","Print"],"newCode":["Заменить QR-код. Старый перестанет работать.","استبدال رمز QR. سيتوقف الرمز القديم عن العمل.","QR-kodni almashtirish. Eskisi ishlamay qoladi.","QR-кодро иваз кардан. Коди кӯҳна дигар кор намекунад.","QR kodu değiştir. Eskisi çalışmaz.","更换二维码。旧码将失效。","QR කේතය මාරු කරන්න. පැරණි එක ක්‍රියා නොකරයි.","Remplacer le code QR. L’ancien ne fonctionnera plus.","QR-Code ersetzen. Der alte funktioniert dann nicht mehr.","Cambiar el código QR. El anterior dejará de funcionar.","เปลี่ยนคิวอาร์โค้ด โค้ดเก่าจะใช้ไม่ได้","QR ኮዱን ቀይር። አሮጌው መሥራት ያቆማል።","QR ኮድ ቀይር። እቲ ኣረጊት ምስራሕ ከቋርጽ እዩ።","החלפת קוד ה-QR. הקוד הישן יפסיק לפעול.","Replace the QR code. The old one will stop working."],"recover":["Восстановить вход работника","استعادة دخول العامل","Ishchi kirishini tiklash","Барқарор кардани воридшавии коргар","İşçinin girişini geri yükle","恢复工人登录","සේවකයාගේ පිවිසුම නැවත ලබා දෙන්න","Rétablir l’accès d’un ouvrier","Zugang eines Arbeiters wiederherstellen","Recuperar el acceso de un trabajador","กู้คืนการเข้าใช้ของคนงาน","የሠራተኛ መግቢያ መልስ","መእተዊ ሰራሕተኛ ምለስ","שחזור כניסה של עובד","Restore a worker’s access"],"choose":["Выберите работника","اختر العامل","Ishchini tanlang","Коргарро интихоб кунед","İşçiyi seçin","选择工人","සේවකයා තෝරන්න","Choisissez l’ouvrier","Arbeiter auswählen","Elija al trabajador","เลือกคนงาน","ሠራተኛ ይምረጡ","ሰራሕተኛ ምረጽ","בחרו עובד","Choose a worker"],"faceHere":["Передо мной этот работник, лицо совпадает","هذا العامل أمامي والوجه مطابق","Shu ishchi qarshimda, yuzi mos","Ҳамин коргар дар назди ман аст, чеҳра мувофиқ","Bu işçi karşımda, yüzü uyuşuyor","该工人就在我面前，面容相符","මෙම සේවකයා මා ඉදිරියේ සිටී, මුහුණ ගැළපේ","Cet ouvrier est devant moi, le visage correspond","Dieser Arbeiter steht vor mir, das Gesicht stimmt überein","Tengo delante a este trabajador, el rostro coincide","คนงานคนนี้อยู่ต่อหน้าฉัน ใบหน้าตรงกัน","ይህ ሠራተኛ በፊቴ ነው፣ ፊቱ ይዛመዳል","እዚ ሰራሕተኛ ኣብ ቅድመይ ኣሎ፣ ገጹ ይሰማማዕ","העובד עומד מולי, הפנים תואמות","This worker is in front of me and the face matches"],"issue":["Выдать новый вход","إصدار دخول جديد","Yangi kirish berish","Воридшавии нав додан","Yeni giriş ver","发放新的登录码","නව පිවිසුමක් නිකුත් කරන්න","Donner un nouvel accès","Neuen Zugang ausgeben","Dar un acceso nuevo","ออกการเข้าใช้ใหม่","አዲስ መግቢያ ስጥ","ሓድሽ መእተዊ ሃብ","הנפקת כניסה חדשה","Issue new access"],"issueNote":["Вход на прежнем телефоне сразу перестанет работать. Разделы сохранятся.","سيتوقف الدخول على الهاتف السابق فوراً. ستبقى الأقسام محفوظة.","Avvalgi telefondagi kirish darhol toʻxtaydi. Boʻlimlar saqlanadi.","Воридшавӣ дар телефони пештара фавран қатъ мешавад. Бахшҳо нигоҳ дошта мешаванд.","Önceki telefondaki giriş hemen kapanır. Bölümler korunur.","原手机上的登录将立即失效。章节记录会保留。","පෙර දුරකථනයේ පිවිසුම වහාම නවතී. කොටස් සුරැකේ.","L’accès sur l’ancien téléphone cessera aussitôt. Les sections sont conservées.","Der Zugang auf dem bisherigen Telefon endet sofort. Die Abschnitte bleiben gespeichert.","El acceso en el teléfono anterior dejará de funcionar al instante. Las secciones se conservan.","การเข้าใช้บนโทรศัพท์เดิมจะหยุดทันที หัวข้อยังอยู่ครบ","በቀድሞው ስልክ ያለው መግቢያ ወዲያውኑ ይቆማል። ክፍሎቹ ይቀመጣሉ።","ኣብ ናይ ቀደም ስልኪ ዘሎ መእተዊ ብኡንብኡ ደው ይብል። ክፍልታት ይዕቀቡ።","הכניסה בטלפון הקודם תפסיק לפעול מיד. הפרקים יישמרו.","Access on the previous phone stops at once. Sections are kept."],"once":["Код сработает один раз и действует 5 минут.","يعمل الرمز مرة واحدة ويسري 5 دقائق.","Kod bir marta ishlaydi va 5 daqiqa amal qiladi.","Код як бор кор мекунад ва 5 дақиқа эътибор дорад.","Kod bir kez çalışır ve 5 dakika geçerlidir.","此码仅可使用一次，5 分钟内有效。","කේතය එක් වරක් පමණක් ක්‍රියා කරන අතර මිනිත්තු 5ක් වලංගුය.","Le code fonctionne une fois et reste valable 5 minutes.","Der Code gilt einmalig und 5 Minuten lang.","El código sirve una vez y vale 5 minutos.","โค้ดใช้ได้ครั้งเดียวและมีอายุ 5 นาที","ኮዱ አንድ ጊዜ ብቻ ይሰራል፣ ለ5 ደቂቃ ያገለግላል።","እቲ ኮድ ሓንሳብ ጥራይ ይሰርሕ፣ ን5 ደቓይቕ የገልግል።","הקוד פועל פעם אחת ותקף ל-5 דקות.","The code works once and is valid for 5 minutes."],"issueLog":["Выданные входы","عمليات الدخول الصادرة","Berilgan kirishlar","Воридшавиҳои додашуда","Verilen girişler","已发放的登录码","නිකුත් කළ පිවිසුම්","Accès délivrés","Ausgegebene Zugänge","Accesos entregados","การเข้าใช้ที่ออกให้","የተሰጡ መግቢያዎች","ዝተዋህቡ መእተዊታት","כניסות שהונפקו","Issued access"],"history":["История подтверждений","سجل التأكيدات","Tasdiqlar tarixi","Таърихи тасдиқҳо","Onay geçmişi","确认记录","තහවුරු කිරීම් ඉතිහාසය","Historique des confirmations","Verlauf der Bestätigungen","Historial de confirmaciones","ประวัติการยืนยัน","የማረጋገጫ ታሪክ","ታሪኽ ምርግጋጻት","היסטוריית אישורים","Confirmation history"],"erase":["Удалить фотографии работника","حذف صور العامل","Ishchi suratlarini oʻchirish","Нест кардани аксҳои коргар","İşçinin fotoğraflarını sil","删除工人照片","සේවකයාගේ ඡායාරූප මකන්න","Supprimer les photos d’un ouvrier","Fotos eines Arbeiters löschen","Borrar las fotos de un trabajador","ลบรูปของคนงาน","የሠራተኛ ፎቶዎችን ሰርዝ","ስእልታት ሰራሕተኛ ደምስስ","מחיקת תמונות של עובד","Delete a worker’s photos"],"eraseNote":["Фотографии удаляются навсегда. Журнал и разделы сохраняются. Копии на компьютере удаляются отдельно.","تُحذف الصور نهائياً. يبقى السجل والأقسام. تُحذف النسخ على الحاسوب على حدة.","Suratlar butunlay oʻchiriladi. Jurnal va boʻlimlar saqlanadi. Kompyuterdagi nusxalar alohida oʻchiriladi.","Аксҳо барои ҳамеша нест мешаванд. Дафтар ва бахшҳо нигоҳ дошта мешаванд. Нусхаҳои компютер алоҳида нест карда мешаванд.","Fotoğraflar kalıcı olarak silinir. Kayıtlar ve bölümler korunur. Bilgisayardaki kopyalar ayrıca silinir.","照片将被永久删除。记录和章节会保留。电脑上的副本需另行删除。","ඡායාරූප සදහටම මැකේ. සටහන් පොත සහ කොටස් සුරැකේ. පරිගණකයේ පිටපත් වෙනම මැකිය යුතුය.","Les photos sont supprimées pour toujours. Le registre et les sections restent. Les copies sur l’ordinateur se suppriment à part.","Die Fotos werden endgültig gelöscht. Journal und Abschnitte bleiben. Kopien auf dem Computer sind getrennt zu löschen.","Las fotos se borran para siempre. El registro y las secciones se conservan. Las copias del ordenador se borran aparte.","รูปจะถูกลบถาวร บันทึกและหัวข้อยังอยู่ สำเนาในคอมพิวเตอร์ต้องลบแยกต่างหาก","ፎቶዎቹ ለዘለዓለም ይሰረዛሉ። መዝገቡና ክፍሎቹ ይቀመጣሉ። በኮምፒውተር ያሉ ቅጂዎች ለብቻ ይሰረዛሉ።","እቲ ስእልታት ንሓዋሩ ይድምሰስ። መዝገብን ክፍልታትን ይዕቀቡ። ኣብ ኮምፒተር ዘሎ ቅዳሓት ንበይኑ ይድምሰስ።","התמונות נמחקות לצמיתות. היומן והפרקים נשמרים. עותקים במחשב נמחקים בנפרד.","Photos are deleted for good. The journal and sections stay. Copies on the computer are deleted separately."],"eraseOk":["Понимаю: восстановить фотографии нельзя","أفهم أنه لا يمكن استعادة الصور","Tushundim: suratlarni tiklab boʻlmaydi","Мефаҳмам: аксҳоро барқарор кардан мумкин нест","Anladım: fotoğraflar geri getirilemez","我明白：照片无法恢复","තේරුණා: ඡායාරූප නැවත ලබා ගත නොහැක","Je comprends : les photos ne pourront pas être récupérées","Verstanden: Die Fotos sind nicht wiederherstellbar","Entiendo: las fotos no se pueden recuperar","เข้าใจแล้วว่ากู้คืนรูปไม่ได้","ተረድቻለሁ፦ ፎቶዎቹን መመለስ አይቻልም","ተረዲኡኒ፦ እቲ ስእልታት ክምለስ ኣይክእልን","הבנתי: לא ניתן לשחזר את התמונות","I understand: the photos cannot be recovered"],"eraseGo":["Удалить навсегда","حذف نهائي","Butunlay oʻchirish","Барои ҳамеша нест кардан","Kalıcı olarak sil","永久删除","සදහටම මකන්න","Supprimer pour toujours","Endgültig löschen","Borrar para siempre","ลบถาวร","ለዘለዓለም ሰርዝ","ንሓዋሩ ደምስስ","מחיקה לצמיתות","Delete for good"],"erased":["Фотографии удалены","تم حذف الصور","Suratlar oʻchirildi","Аксҳо нест карда шуданд","Fotoğraflar silindi","照片已删除","ඡායාරූප මකන ලදී","Photos supprimées","Fotos gelöscht","Fotos borradas","ลบรูปแล้ว","ፎቶዎቹ ተሰርዘዋል","እቲ ስእልታት ተደምሲሱ","התמונות נמחקו","Photos deleted"],"eraseWait":["Сначала примите решение по фотографии.","اتخذ أولاً قراراً بشأن الصورة.","Avval surat boʻyicha qaror qiling.","Аввал оид ба акс қарор қабул кунед.","Önce fotoğrafla ilgili karar verin.","请先对照片作出决定。","පළමුව ඡායාරූපය ගැන තීරණයක් ගන්න.","Décidez d’abord pour la photo.","Entscheiden Sie zuerst über das Foto.","Primero decida sobre la foto.","ตัดสินใจเรื่องรูปก่อน","መጀመሪያ በፎቶው ላይ ውሳኔ ይስጡ።","ቅድም ብዛዕባ እቲ ስእሊ ውሳነ ሃብ።","החליטו קודם לגבי התמונה.","Decide on the photo first."],"textsFail":["Тексты недоступны. Вход приостановлен.","النصوص غير متاحة. تم إيقاف الدخول مؤقتاً.","Matnlar mavjud emas. Kirish toʻxtatildi.","Матнҳо дастрас нестанд. Воридшавӣ боздошта шуд.","Metinlere ulaşılamıyor. Giriş durduruldu.","无法加载文本。登录已暂停。","පෙළ ලබා ගත නොහැක. පිවිසීම නවතා ඇත.","Textes indisponibles. Accès suspendu.","Texte nicht verfügbar. Anmeldung angehalten.","Textos no disponibles. Acceso suspendido.","โหลดเนื้อหาไม่ได้ ระงับการเข้าใช้ชั่วคราว","ጽሑፎቹ አይገኙም። መግቢያው ተቋርጧል።","ጽሑፋት ኣይርከቡን። መእተዊ ደው ኢሉ።","הטקסטים אינם זמינים. הכניסה הושהתה.","Texts are unavailable. Sign-in is paused."],"deviceNote":["Этот телефон запомнен. Не передавайте его другим.","تم تذكّر هذا الهاتف. لا تعطه لغيرك.","Bu telefon eslab qolindi. Uni boshqalarga bermang.","Ин телефон дар хотир нигоҳ дошта шуд. Онро ба дигарон надиҳед.","Bu telefon hatırlanıyor. Başkalarına vermeyin.","此手机已被记住。请勿交给他人。","මෙම දුරකථනය මතක තබා ඇත. එය අන් අයට නොදෙන්න.","Ce téléphone est mémorisé. Ne le prêtez pas.","Dieses Telefon ist gemerkt. Geben Sie es nicht weiter.","Este teléfono queda recordado. No se lo deje a otros.","ระบบจำโทรศัพท์นี้ไว้แล้ว อย่าให้ผู้อื่นใช้","ይህ ስልክ ተመዝግቧል። ለሌሎች አይስጡ።","እዚ ስልኪ ተዘኪሩ ኣሎ። ንኻልኦት ኣይትሃቦ።","הטלפון הזה נשמר במערכת. אל תעבירו אותו לאחרים.","This phone is remembered. Do not hand it to others."]}
+const LANGS=Object.keys(NAMES),$=id=>document.getElementById(id),form=$('login'),main=$('main'),joinBox=$('join')
+const MOBILE='/functions/v1/safety-mobile-01',ENTRY='/functions/v1/safety-qr-01',KEY='safety-entry'
+const memory={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},drop(k){try{localStorage.removeItem(k)}catch{}}}
+let lang=[memory.get('safety-lang'),...(navigator.languages||[]).map(l=>l.slice(0,2)==='iw'?'he':l.slice(0,2)),'ru'].find(l=>LANGS.includes(l))
+let token='',fresh='',site='',data=null,sections,version,epoch=0,busy=false,stream=null,sending=false,renewing=null,redraw=null,shown=null,own=false
+const t=(key,v={})=>WORDS[key][LANGS.indexOf(lang)].replace(/\{(\w)\}/g,(_,k)=>v[k]??'')
+const say=(key,v)=>{shown=key?[key,v]:null;$('notice').textContent=key?t(key,typeof v==='function'?v():v):''}
+const add=(parent,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
+const when=(at,time)=>new Date(at)[time?'toLocaleTimeString':'toLocaleString'](lang+'-u-ca-gregory-nu-latn')
+// ---- Language of the whole screen, with right-to-left for Hebrew and Arabic
+function speak(){
+ document.documentElement.lang=lang;document.documentElement.dir=['ar','he'].includes(lang)?'rtl':'ltr'
+ for(const e of document.querySelectorAll('[data-t]'))e.textContent=t(e.dataset.t)
+}
+for(const l of LANGS)$('lang').add(new Option(NAMES[l],l))
+$('lang').value=lang;speak()
+$('lang').onchange=()=>{lang=$('lang').value;memory.set('safety-lang',lang);speak();if(shown)say(...shown);if(data)render();else redraw?.()}
+async function post(path,body,again){
  const used=token,headers={apikey,'Content-Type':'application/json',Authorization:'Bearer '+(used||apikey)}
- const r=await fetch(base+path,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(15000)})
- if(r.status===401&&used&&used===token&&path.startsWith('/functions/')){clear();say('Вход истёк, последнее действие не выполнено. Войдите снова или попросите новый QR-код.')}
- if(!r.ok){const e=Error(r.status);const info=await r.json().catch(()=>({}));e.code=info.error;e.left=info.left;throw e}
+ const r=await fetch(base+path,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(20000)})
+ if(r.status===401&&used&&path.startsWith('/functions/')){
+  if(!again&&own&&token&&(used!==token||await renew()))return post(path,body,true)
+  if(used===token){clear();say('expired')}
+ }
+ if(!r.ok){const e=Error(r.status);const info=await r.json().catch(()=>({}));e.status=r.status;e.code=info.error;throw e}
  return r.json()
 }
-function clear(){epoch++;busy=false;token='';code='';spare='';data=null;main.replaceChildren();form.reset();form.hidden=false;$('session').hidden=$('enroll').hidden=true;say('')}
-$('exit').onclick=()=>{post('/auth/v1/logout?scope=local',{}).catch(()=>{});clear()}
+// ---- The worker's phone is remembered: no fingerprint is required. A manager is never remembered.
+const accept=auth=>{token=auth.access_token||'';fresh=auth.refresh_token||'';if(!token)throw Error()}
+function remember(){own=data?.role==='worker';if(data?.role==='worker'&&fresh){memory.set(KEY,fresh);memory.set('safety-known','1')}fresh=''}
+const renew=()=>renewing??=(async()=>{
+ const key=memory.get(KEY),ticket=epoch;if(!key)return false
+ const r=await fetch(base+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:key}),cache:'no-store',signal:AbortSignal.timeout(20000)})
+ if([400,401,403].includes(r.status)){if(memory.get(KEY)===key)memory.drop(KEY);return false}
+ if(!r.ok)throw Error(r.status)
+ const auth=await r.json();if(!auth.access_token||!auth.refresh_token)throw Error()
+ if(memory.get(KEY)===key)memory.set(KEY,auth.refresh_token)
+ if(ticket!==epoch)return false
+ token=auth.access_token;own=true;return true
+})().finally(()=>{renewing=null})
+async function resume(){
+ const ticket=++epoch;form.hidden=true;say('wait')
+ try{
+ if(!await renew()){if(ticket===epoch){form.hidden=false;say('expired')}return false}
+ $('session').hidden=false;$('enroll').hidden=!passkeys;await sync()
+ if(ticket===epoch&&!data)form.hidden=false
+ return true
+ }catch{if(ticket===epoch){$('session').hidden=false;say('noData')}return true}
+}
+function stopCamera(){stream?.getTracks().forEach(x=>x.stop());stream=null}
+function clear(){epoch++;busy=own=false;token=fresh=site='';data=redraw=null;stopCamera();main.replaceChildren();joinBox.replaceChildren();joinBox.hidden=true;form.reset();form.hidden=false;$('session').hidden=$('enroll').hidden=true;say('')}
+$('exit').onclick=()=>{if(memory.get(KEY)&&!confirm(t('exitWarn')))return;if(token)post('/auth/v1/logout?scope=local',{}).catch(()=>{});memory.drop(KEY);clear()}
 window.addEventListener('pagehide',clear)
+window.addEventListener('pageshow',e=>{if(e.persisted&&memory.get(KEY))resume()})
 form.onsubmit=async e=>{
- e.preventDefault();const ticket=++epoch;form.querySelector('button:not([type])').disabled=true
+ e.preventDefault();const ticket=++epoch;$('signin').disabled=true;say('wait')
  try{
  const auth=await post('/auth/v1/token?grant_type=password',Object.fromEntries(new FormData(form)))
  if(ticket!==epoch)return
- token=auth.access_token;if(!token)throw Error()
- form.reset();form.hidden=true;$('session').hidden=false;$('enroll').hidden=!passkeys;await sync()
- }catch{if(ticket===epoch)say('Вход не выполнен. Проверьте тестовую учётную запись и сеть.')}
- finally{form.querySelector('button:not([type])').disabled=false}
+ accept(auth);await opened()
+ }catch{if(ticket===epoch)say('loginFail')}
+ finally{$('signin').disabled=false}
 }
-$('refresh').onclick=()=>sync()
+async function opened(){form.reset();form.hidden=true;joinBox.replaceChildren();joinBox.hidden=true;redraw=null;$('session').hidden=false;$('enroll').hidden=!passkeys;await sync()}
+$('refresh').onclick=()=>token?sync():resume()
 const passkeys=!!(window.PublicKeyCredential&&navigator.credentials)
 $('finger').hidden=!passkeys
 const toBytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
@@ -43,31 +90,30 @@ const packed=c=>{
  else{response.authenticatorData=toText(r.authenticatorData);response.signature=toText(r.signature);if(r.userHandle)response.userHandle=toText(r.userHandle)}
  return {id:c.id,rawId:c.id,type:'public-key',response,clientExtensionResults:c.getClientExtensionResults(),authenticatorAttachment:c.authenticatorAttachment||undefined}
 }
-const cancelled=e=>e?.name==='NotAllowedError'||e?.name==='AbortError'
+
 $('finger').onclick=async()=>{
- const ticket=++epoch;$('finger').disabled=true;say('Приложите палец к телефону…')
+ const ticket=++epoch;$('finger').disabled=true;say('wait')
  try{
  const start=await post('/auth/v1/passkeys/authentication/options',{gotrue_meta_security:{}})
  const o=start.options
  const credential=await navigator.credentials.get({publicKey:{...o,challenge:toBytes(o.challenge),allowCredentials:withIds(o.allowCredentials)}})
  const auth=await post('/auth/v1/passkeys/authentication/verify',{challenge_id:start.challenge_id,credential:packed(credential)})
  if(ticket!==epoch)return
- token=auth.access_token;if(!token)throw Error()
- form.reset();form.hidden=true;$('session').hidden=false;await sync()
- }catch(e){if(ticket===epoch)say(cancelled(e)?'Вход по отпечатку отменён, или на этом устройстве отпечаток ещё не подключён.':'Войти по отпечатку не удалось. Можно войти по паролю.')}
+ accept(auth);await opened()
+ }catch{if(ticket===epoch)say('keyFail')}
  finally{$('finger').disabled=false}
 }
 $('enroll').onclick=async()=>{
  if(!token)return
- const ticket=epoch;$('enroll').disabled=true;say('Следуйте подсказкам на экране…')
+ const ticket=epoch;$('enroll').disabled=true;say('wait')
  try{
  const start=await post('/auth/v1/passkeys/registration/options',{})
  const o=start.options
  const credential=await navigator.credentials.create({publicKey:{...o,challenge:toBytes(o.challenge),user:{...o.user,id:toBytes(o.user.id)},excludeCredentials:withIds(o.excludeCredentials)}})
  if(ticket!==epoch)return
  await post('/auth/v1/passkeys/registration/verify',{challenge_id:start.challenge_id,credential:packed(credential)})
- if(ticket===epoch)say('Отпечаток подключён. Теперь можно входить без пароля.')
- }catch(e){if(ticket===epoch)say(e?.name==='InvalidStateError'?'На этом устройстве отпечаток уже подключён.':cancelled(e)?'Подключение отменено. Отпечаток не подключён.':'Подключить отпечаток не удалось.')}
+ if(ticket===epoch)say('keyAdded')
+ }catch(e){if(ticket===epoch)say(e?.name==='InvalidStateError'?'keyAdded':'keyNot')}
  finally{$('enroll').disabled=false}
 }
 // QR code, version 6, level L, byte mode: up to 134 bytes. Returns a 41x41 matrix of booleans.
@@ -104,177 +150,284 @@ function qrMatrix(text,mask=2){
 }
 function drawQr(parent,text){
  const m=qrMatrix(text),ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path')
- svg.setAttribute('viewBox','-4 -4 49 49');svg.setAttribute('role','img');svg.setAttribute('aria-label','QR-код для входа работника')
+ svg.setAttribute('viewBox','-4 -4 49 49');svg.setAttribute('role','img');svg.setAttribute('aria-label','QR')
  svg.style.cssText='display:block;width:100%;max-width:340px;margin:12px auto;background:#fff'
  path.setAttribute('d',m.flatMap((row,r)=>row.map((on,c)=>on?'M'+c+' '+r+'h1v1h-1z':'')).join(''))
  svg.append(path);parent.append(svg)
 }
-async function showQr(worker,box,button){
- const ticket=epoch;button.disabled=true;box.replaceChildren();say('Готовлю QR-код…')
- try{
- const made=await post('/functions/v1/safety-qr-01',{worker,version})
- if(ticket!==epoch||!box.isConnected)return
- if(made.worker!==worker)throw Error()
- drawQr(box,location.origin+location.pathname+'#qr='+made.code)
- add(box,'p','Наведите камеру телефона. Код для '+worker+' сработает один раз и действует 5 минут.')
- say('QR-код готов');setTimeout(()=>box.replaceChildren(),300000)
- }catch(e){if(ticket===epoch)say(e.code==='CODE_NOT_SET'?'QR-код не выдан: работник ещё не задал личный код.':'QR-код не выдан. Обновите журнал и попробуйте ещё раз.')}
- finally{button.disabled=false}
+
+// ---- Camera: live picture only, no choice from the gallery. The picture stays in memory until it is sent.
+function camera(parent,note,send,photo=''){
+ const box=add(parent,'div',''),ticket=epoch
+ const start=()=>{
+  photo='';box.replaceChildren();add(box,'p',note)
+  add(box,'button',t('camOn')).onclick=async e=>{
+   e.target.disabled=true
+   try{
+   stopCamera();const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:960}},audio:false})
+   if(ticket!==epoch||!box.isConnected){s.getTracks().forEach(x=>x.stop());return}
+   stream=s;box.replaceChildren();const video=add(box,'video','');video.playsInline=video.muted=true;video.srcObject=s;await video.play()
+   add(box,'button',t('camShot')).onclick=()=>shoot(video)
+   }catch{if(ticket===epoch&&box.isConnected){stopCamera();start();say('camFail')}}
+  }
+ }
+ const show=()=>{
+  box.replaceChildren();const img=add(box,'img','','photo');img.alt=t('photoMine');img.src='data:image/jpeg;base64,'+photo
+  add(box,'button',t('camAgain'),'quiet').onclick=start
+  if(send){const b=add(box,'button',t('sendPhoto'));b.onclick=()=>send(photo,b)}
+ }
+ const shoot=async video=>{
+  const w=video.videoWidth,h=video.videoHeight;if(!w||!h)return
+  const cw=Math.min(w,h*3/4),ch=cw*4/3,canvas=document.createElement('canvas');canvas.width=480;canvas.height=640
+  canvas.getContext('2d').drawImage(video,(w-cw)/2,(h-ch)/2,cw,ch,0,0,480,640);stopCamera()
+  let blob;for(const q of [.82,.7,.55,.4]){blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',q));if(blob&&blob.size<=80000)break}
+  if(!blob||blob.size>90000){start();say('photoBad');return}
+  photo=btoa(String.fromCharCode(...new Uint8Array(await blob.arrayBuffer())))
+  if(ticket===epoch){say('');show()}
+ }
+ if(photo)show();else start()
+ return ()=>photo
 }
-async function enterByQr(){
- if(!location.hash.startsWith('#qr='))return
- const code=/^#qr=([\w-]{20,80})$/.exec(location.hash)?.[1]
- history.replaceState(null,'',location.pathname)
- clear();const ticket=++epoch;form.hidden=true;say('Вход по QR-коду…')
+// ---- Common site QR: registration once, later the same QR leads to the entry.
+const REASONS={PHOTO_UNCLEAR:'rPhoto',DOCUMENT_MISMATCH:'rDoc',DATA_ERROR:'rData',OTHER:'rOther'}
+const PROBLEM={SITE_DENIED:'siteBad',SITE_CLOSED:'siteClosed',SITE_BUSY:'siteBusy',SITE_FULL:'siteBusy',PHOTO_DENIED:'photoBad'}
+function registration(parent,old,again){
+ const card=add(parent,'article','');add(card,'h1',t(data?'regFix':'reg'));add(card,'p',t('regTest'))
+ const field=(key,id,value)=>{const i=add(add(card,'label',t(key)),'input','');i.id=id;i.dir='auto';i.maxLength=80;i.autocomplete='off';i.value=value||'';return i}
+ const name=field('name','r-name',old?.name),employer=field('company','r-employer',old?.employer),specialty=field('trade','r-specialty',old?.specialty)
+ const shot=camera(card,t('photoNote'),null,old?.photo),button=add(card,'button',t('send'))
+ if(again)redraw=()=>{const kept={name:name.value,employer:employer.value,specialty:specialty.value,photo:shot()};stopCamera();parent.replaceChildren();registration(parent,kept,true)}
+ button.onclick=async()=>{
+  const values={name:name.value.trim(),employer:employer.value.trim(),specialty:specialty.value.trim()}
+  if(values.name.length<2||!values.employer||!values.specialty){say('fill');return}
+  if(!shot()){say('needPhoto');return}
+  const ticket=epoch;button.disabled=true;say('wait')
+  try{
+  if(!token){const made=await post(ENTRY,{op:'join',site});if(ticket!==epoch)return;accept(made)}
+  const result=await post(MOBILE,{op:'register',version,...(site?{site}:{}),...values,photo:shot()})
+  if(ticket!==epoch)return
+  if(result.status!=='PENDING'&&result.status!=='APPROVED')throw Error()
+  data=result;remember();site='';redraw=null;joinBox.replaceChildren();joinBox.hidden=true;form.hidden=true;$('session').hidden=false;$('enroll').hidden=!passkeys;render();say('regSent')
+  }catch(e){if(ticket===epoch)say(PROBLEM[e.code]||'retry')}
+  finally{button.disabled=false}
+ }
+}
+function knownPhone(){
+ say('');form.hidden=false;joinBox.hidden=false;joinBox.replaceChildren();const card=add(joinBox,'article','');add(card,'p',t('known'))
+ add(card,'button',t('another'),'quiet').onclick=()=>{form.hidden=true;joinBox.replaceChildren();registration(joinBox,null,true)}
+ redraw=knownPhone
+}
+async function enterByLink(){
+ const hash=location.hash;if(!/^#(qr|site)=/.test(hash))return false
+ history.replaceState(null,'',location.pathname);clear()
+ if(hash.startsWith('#site=')){
+  if(memory.get(KEY)&&await resume())return true
+  const ticket=++epoch;site=/^#site=([0-9a-f]{32})$/.exec(hash)?.[1]||'';form.hidden=true;say('wait')
+  try{
+  if(!site)throw {code:'SITE_DENIED'}
+  if(memory.get('safety-known')){knownPhone();return true}
+  await post(ENTRY,{op:'site',site});if(ticket!==epoch)return true
+  say('');joinBox.hidden=false;registration(joinBox,null,true)
+  }catch(e){if(ticket===epoch){form.hidden=false;say(PROBLEM[e.code]||'retry')}}
+  return true
+ }
+ const ticket=++epoch,code=/^#qr=([\w-]{20,80})$/.exec(hash)?.[1];form.hidden=true;say('wait')
  try{
  if(!code)throw Error()
- const auth=await post('/functions/v1/safety-qr-01',{op:'enter',code})
- if(ticket!==epoch)return
- token=auth.access_token;if(!token)throw Error()
- $('session').hidden=false;await sync()
- }catch{if(ticket===epoch){form.hidden=false;say('QR-код не подошёл: он уже использован или устарел. Покажите новый код.')}}
+ const auth=await post(ENTRY,{op:'enter',code})
+ if(ticket!==epoch)return true
+ accept(auth);await opened();if(data)say('restored')
+ }catch{if(ticket===epoch){form.hidden=false;say('siteBad')}}
+ return true
 }
-function progressRows(entries,revision,total,roster){
- const groups=new Map()
- if(Array.isArray(roster))for(const id of roster){
-  if(typeof id!=='string'||!id)throw Error()
-  groups.set(id,new Set())
- }
- for(const e of entries){
-  if(e.version!==revision||(Array.isArray(roster)&&!groups.has(e.worker)))continue
-  if(!Number.isInteger(e.section)||e.section<1||e.section>total||typeof e.worker!=='string'||!e.worker)throw Error()
-  if(!groups.has(e.worker))groups.set(e.worker,new Set())
-  groups.get(e.worker).add(e.section)
- }
- return [...groups].map(([worker,ids])=>({worker,count:ids.size,missing:Array.from({length:total},(_,i)=>i+1).filter(id=>!ids.has(id))}))
+// ---- Progress is saved section by section. Without a network it waits on this phone and is sent later by itself.
+const queueKey=()=>'safety-queue:'+data.worker
+const queue=()=>{try{return JSON.parse(memory.get(queueKey())||'[]').filter(q=>q.version===version&&!isDone(q.section))}catch{return []}}
+const isDone=id=>data.entries.some(e=>e.section===id&&e.version===version)
+function confirmSection(section){
+ const list=queue();if(!list.some(q=>q.section===section))list.push({section,lang,version})
+ memory.set(queueKey(),JSON.stringify(list));render();flush()
 }
-async function sync(section){
- if(busy||!token)return
- busy=true;const ticket=epoch
- const request=op=>post('/functions/v1/safety-mobile-01',{op,version,section,lang,...(op==='ack'?{code}:{})})
- if(section&&!/^\d{6}$/.test(code)){busy=false;say('Сначала введите личный код: 6 цифр.');document.getElementById('code')?.focus();return}
- const confirmed=r=>r.role==='worker'&&r.entries.some(e=>e.section===section&&e.version===version)
- say('Запрос к серверу…')
+async function flush(){
+ if(sending||!token||data?.role!=='worker'||data.status!=='APPROVED')return
+ sending=true;const ticket=epoch
  try{
- let result
- if(section){
-  try{result=await request('ack');if(!confirmed(result))throw Error()}
-  catch(e){
-   if(ticket!==epoch)return
-   if(e.code==='CODE_DENIED'){code='';render();say('Личный код не подошёл. Раздел '+section+' не подтверждён. Осталось попыток: '+e.left+'.');return}
-   if(e.code==='CODE_LOCKED'){code='';data.codeLocked=true;render();say('Личный код заблокирован после 5 неверных попыток. Раздел '+section+' не подтверждён.');return}
-   say('Проверяю раздел '+section+' в журнале…')
-   result=await request('read')
-   if(!confirmed(result))throw Error()
+ for(let q;ticket===epoch&&(q=queue()[0]);){
+  say('wait')
+  const result=await post(MOBILE,{op:'ack',version,section:q.section,lang:q.lang})
+  if(ticket!==epoch)return
+  if(!result.entries.some(e=>e.section===q.section&&e.version===version))throw Error()
+  data=result;memory.set(queueKey(),JSON.stringify(queue()));render();say('saved',{n:q.section})
+ }
+ }catch(e){if(ticket===epoch)say(e.status===409&&e.code==='INSTRUCTION_CHANGED'?'changed':'offline')}
+ finally{sending=false}
+}
+window.addEventListener('online',flush);setInterval(()=>{if(data?.role==='worker'&&queue().length)flush()},15000)
+async function sync(){
+ if(busy||!token)return
+ busy=true;const ticket=epoch;say('wait')
+ try{
+ const result=await post(MOBILE,{op:'read',version})
+ if(ticket!==epoch)return
+ data=result;remember();form.hidden=true;render();const at=Date.now();say('updated',()=>({t:when(at,true)}))
+ }catch{if(ticket===epoch)say('noData')}
+ finally{if(ticket===epoch){busy=false;flush()}}
+}
+// ---- Manager
+async function showPhoto(id,box,label){
+ const frame=add(box,'div','');add(frame,'small',label);if(!id){add(frame,'p',t('noPhoto'));return false}
+ try{const r=await post(MOBILE,{op:'photo',version,id});if(!box.isConnected)return false;const img=add(frame,'img','','photo');img.alt=label;img.src='data:image/jpeg;base64,'+r.photo;return true}
+ catch{add(frame,'p',t('retry'));return false}
+}
+async function decide(body,button){
+ const ticket=epoch;button.disabled=true;say('wait')
+ try{await post(MOBILE,{op:'review',version,...body});if(ticket!==epoch)return;await sync();say('decided')}
+ catch(e){if(ticket===epoch)say(['PHOTO_CHANGED','ALREADY_DECIDED'].includes(e.code)?'stale':'retry')}
+ finally{button.disabled=false}
+}
+const option=(select,pairs)=>{for(const [v,text] of pairs)select.add(new Option(text,v));return select}
+const check=(parent,text)=>{const l=add(parent,'label','','check'),i=document.createElement('input');i.type='checkbox';l.append(i,text);return i}
+const person=(parent,p,more)=>{add(parent,'strong',p.name).dir='auto';add(parent,'small',[p.worker,...more].join(' · ')).dir='auto'}
+function reviewEntry(parent,p){
+ const card=add(parent,'article','');person(card,p,[p.employer,p.specialty])
+ const box=add(card,'div',''),open=add(box,'button',t('openPhoto'))
+ open.onclick=async()=>{
+  open.remove();if(!await showPhoto(p.entryPhoto,box,t('atReg')))return
+  const kind=option(add(box,'select',''),[['',t('whichDoc')],['PASSPORT',t('passport')],['ID_CARD',t('idcard')],['OTHER',t('otherDoc')]])
+  const seen=check(box,t('original')),yes=add(box,'button',t('approve'))
+  add(box,'small',t('noCopy'))
+  yes.onclick=()=>{if(!kind.value||!seen.checked){say('needCheck');return}decide({worker:p.worker,stage:'ENTRY',photoId:p.entryPhoto,decision:'APPROVED',document:kind.value,originalChecked:true},yes)}
+  const no=add(box,'details','');add(no,'summary',t('reject'))
+  const why=option(add(no,'select',''),Object.entries(REASONS).map(([k,v])=>[k,t(v)])),send=add(no,'button',t('reject'),'quiet')
+  send.onclick=()=>decide({worker:p.worker,stage:'ENTRY',photoId:p.entryPhoto,decision:'REJECTED',reason:why.value},send)
+ }
+}
+function reviewFinal(parent,p){
+ const card=add(parent,'article','');person(card,p,[])
+ const box=add(card,'div',''),open=add(box,'button',t('openPhoto'))
+ open.onclick=async()=>{
+  open.remove();const pair=add(box,'div','','pair'),seen=await Promise.all([showPhoto(p.entryPhoto,pair,t('atReg')),showPhoto(p.finalPhoto,pair,t('atEnd'))])
+  if(!seen[1])return
+  const yes=add(box,'button',t('same')),no=add(box,'button',t('notSame'),'quiet')
+  yes.onclick=()=>decide({worker:p.worker,stage:'FINAL',photoId:p.finalPhoto,decision:'MATCH'},yes);no.onclick=()=>decide({worker:p.worker,stage:'FINAL',photoId:p.finalPhoto,decision:'MISMATCH'},no)
+ }
+}
+async function siteQr(box,action){
+ const ticket=epoch;box.replaceChildren();add(box,'p',t('wait'))
+ try{
+ const s=await post(MOBILE,{op:'site',version,action});if(ticket!==epoch)return
+ box.replaceChildren();const poster=add(box,'div','');poster.id='poster';add(poster,'h2',t('reg')+' · '+data.scope.at(-1));drawQr(poster,location.origin+location.pathname+'#site='+s.code)
+ add(box,'p',t(s.open?'regOpen':'regShut'))
+ add(box,'button',t(s.open?'closeReg':'openReg')).onclick=()=>siteQr(box,s.open?'close':'open')
+ add(box,'button',t('print'),'quiet').onclick=()=>print()
+ add(box,'button',t('newCode'),'quiet').onclick=()=>{if(confirm(t('newCode')))siteQr(box,'renew')}
+ }catch{if(ticket===epoch){box.replaceChildren();add(box,'p',t('retry'))}}
+}
+const chooser=(parent,title,people)=>{const d=add(parent,'details','');add(d,'summary',t(title));return [d,option(add(d,'select',''),[['',t('choose')],...people.map(p=>[p.worker,p.name+' · '+p.worker])]),add(d,'div','')]}
+function recovery(parent,people){
+ const [,who,box]=chooser(parent,'recover',people)
+ who.onchange=async()=>{
+  box.replaceChildren();const p=people.find(x=>x.worker===who.value);if(!p)return
+  await showPhoto(p.entryPhoto,box,t('atReg'));if(who.value!==p.worker)return
+  const same=check(box,t('faceHere')),go=add(box,'button',t('issue')),out=add(box,'div','')
+  add(box,'small',t('issueNote'))
+  go.onclick=async()=>{
+   if(!same.checked){say('needCheck');return}
+   const ticket=epoch;go.disabled=true;out.replaceChildren();say('wait')
+   try{
+   const made=await post(ENTRY,{worker:p.worker,faceChecked:true,version});if(ticket!==epoch||!out.isConnected)return
+   if(made.worker!==p.worker)throw Error()
+   drawQr(out,location.origin+location.pathname+'#qr='+made.code);add(out,'strong',p.name).dir='auto';add(out,'p',t('once'));say('');setTimeout(()=>out.replaceChildren(),300000)
+   }catch{if(ticket===epoch)say('retry')}
+   finally{go.disabled=false}
   }
- }else result=await request('read')
- if(ticket!==epoch)return
- data=result;render();say(section?'Журнал подтвердил раздел '+section:'Получено в '+new Date().toLocaleTimeString('ru-RU'))
- }catch{if(ticket===epoch)say(section?'Раздел '+section+' не подтверждён. Обновите журнал перед повтором.':'Обновить журнал не удалось. Проверьте доступ. Предыдущие данные могут устареть.')}
- finally{if(ticket===epoch)busy=false}
+ }
 }
-function newRecovery(){
- let s='';while(s.length<12)for(const b of crypto.getRandomValues(new Uint8Array(24)))if(b<250&&s.length<12)s+=b%10
- return s
-}
-const spaced=s=>s.replace(/(\d{4})(?=\d)/g,'$1 ')
-async function saveCode(op,value,recovery){
- if(busy||!token)return
- if(!/^\d{6}$/.test(value)){say('Нужны ровно 6 цифр личного кода.');return}
- if(op==='recover'&&!/^\d{12}$/.test(recovery)){say('Нужны ровно 12 цифр кода восстановления.');return}
- busy=true;const ticket=epoch;say('Сохраняю личный код…')
- try{
- const result=await post('/functions/v1/safety-mobile-01',{op,version,code:value,newRecovery:spare,...(op==='recover'?{recovery}:{})})
- if(ticket!==epoch)return
- if(!result.codeSet)throw Error()
- data=result;code='';spare='';render();say('Личный код сохранён. Запомните его и никому не сообщайте.')
- }catch(e){if(ticket===epoch)say(({CODE_TOO_SIMPLE:'Код слишком простой. Придумайте другой.',RECOVERY_DENIED:'Код восстановления не подошёл. Личный код не изменён.'})[e.code]||'Сохранение не подтверждено. Нажмите кнопку ещё раз, ничего не меняя.')}
- finally{if(ticket===epoch)busy=false}
-}
-function codeField(parent,text,id,length){
- const label=add(parent,'label',text),input=add(label,'input','')
- input.id=id;input.inputMode='numeric';input.autocomplete='off';input.maxLength=length;return input
-}
-function codeForm(parent,op){
- spare||=newRecovery()
- const old=op==='recover'?codeField(parent,'Прежний код восстановления (12 цифр)','recovery',14):null
- const fresh=codeField(parent,op==='recover'?'Новый личный код (6 цифр)':'Придумайте личный код (6 цифр)','newcode',6)
- add(parent,'p',(op==='recover'?'Новый код восстановления':'Код восстановления')+'. Запишите его и храните у себя, потом он не покажется:')
- add(parent,'strong',spaced(spare)).id='spare'
- add(parent,'button','Записал. Сохранить').onclick=()=>saveCode(op,fresh.value,old?.value.replace(/\s/g,''))
+function erasing(parent,people){
+ const [,who,box]=chooser(parent,'erase',people.filter(p=>p.photos))
+ who.onchange=()=>{
+  box.replaceChildren();if(!who.value)return
+  add(box,'p',t('eraseNote'));const sure=check(box,t('eraseOk')),go=add(box,'button',t('eraseGo'))
+  go.onclick=async()=>{
+   if(!sure.checked){say('needCheck');return}
+   const ticket=epoch;go.disabled=true;say('wait')
+   try{const r=await post(MOBILE,{op:'erase',version,worker:who.value,understood:true});if(ticket!==epoch)return;if(r.erased!==true)throw Error();await sync();say('erased')}
+   catch(e){if(ticket===epoch)say(e.code==='PHOTO_IN_USE'?'eraseWait':'retry')}
+   finally{go.disabled=false}
+  }
+ }
 }
 async function loadIssues(box){
- const ticket=epoch;box.replaceChildren();add(box,'p','Загружаю…')
+ const ticket=epoch;box.replaceChildren();add(box,'p',t('wait'))
  try{
- const {issues}=await post('/functions/v1/safety-mobile-01',{op:'qrlog',version})
+ const {issues}=await post(MOBILE,{op:'qrlog',version})
  if(ticket!==epoch)return
- box.replaceChildren();if(!issues.length)add(box,'p','Выдач пока нет')
- for(const i of issues){const c=add(box,'article','');add(c,'strong',i.worker);add(c,'small',new Date(i.at).toLocaleString('ru-RU')+' · выдал '+i.by)}
- }catch{if(ticket===epoch){box.replaceChildren();add(box,'p','История выдачи недоступна.')}}
+ box.replaceChildren();if(!issues.length)add(box,'p',t('nobody'))
+ for(const i of issues){const c=add(box,'article','');add(c,'strong',i.worker);add(c,'small',when(i.at)+' · '+i.by)}
+ }catch{if(ticket===epoch){box.replaceChildren();add(box,'p',t('retry'))}}
 }
-function render(){
- main.replaceChildren()
- const {role,scope,entries}=data
- add(main,'h1',role!=='worker'?'Память проекта · Инструктажи':'Мои разделы')
- add(main,'small',scope.join(' / '))
- if(role!=='worker'){
- const full=Array.isArray(data.roster)
- const rows=progressRows(entries,version,sections.length,data.roster).sort((a,b)=>a.count-b.count)
- const pending=rows.filter(r=>r.missing.length)
- const zero=pending.filter(r=>!r.count).length
- add(main,'h2','Все разделы · '+(rows.length-pending.length)+' из '+rows.length)
- add(main,'small',full?'По списку доступа · текущая версия · за всё время':'Список недоступен. Видны только работники с подтверждениями.')
- add(main,'p','Без отметок — '+zero+' · Частично — '+(pending.length-zero))
- const list=add(main,'article','')
- if(!rows.length)add(list,'div','Нет доступных работников')
- for(const row of rows){
-  const label=row.worker+' · '+row.count+'/'+sections.length
-  if(!row.count||!row.missing.length){
-   add(list,'div',(!row.count?'○ ':'✓ ')+label).style.padding='8px 0'
-  }else{
-   const item=add(list,'details','')
-   item.style.cssText='padding:8px 0;margin:0'
-   add(item,'summary',label)
-   add(item,'small','Остались разделы '+row.missing.join(', '))
-  }
+const FINAL={NONE:'noPhoto',WAITING:'finalWait',MATCH:'complete',MISMATCH:'finalRedo'}
+function renderJournal(){
+ const {role,scope,entries,people}=data,master=role==='master'
+ add(main,'h1',t('journal'));add(main,'small',scope.join(' / ')).dir='ltr'
+ const names=Object.fromEntries(people.map(p=>[p.worker,p.name])),count=id=>new Set(entries.filter(e=>e.worker===id&&e.version===version).map(e=>e.section))
+ if(master){
+  const pending=people.filter(p=>p.status==='PENDING'&&p.entryPhoto),compare=people.filter(p=>p.status==='APPROVED'&&p.final==='WAITING')
+  if(pending.length)add(main,'h2',t('toReview',{n:pending.length}));for(const p of pending)reviewEntry(main,p)
+  if(compare.length)add(main,'h2',t('compare',{n:compare.length}));for(const p of compare)reviewFinal(main,p)
  }
- if(role==='master'&&full)for(const id of data.roster){
-  const button=add(main,'button','QR для работника '+id),box=add(main,'div','')
-  button.onclick=()=>showQr(id,box,button)
+ const active=people.filter(p=>p.status==='APPROVED'),full=active.filter(p=>p.final==='MATCH')
+ add(main,'h2',t('finished',{n:full.length,m:active.length}))
+ const list=add(main,'article','');if(!active.length)add(list,'div',t('nobody'))
+ for(const p of active){
+  const ids=count(p.worker),item=add(list,'details','');item.style.cssText='padding:8px 0;margin:0'
+  const line=add(item,'summary',p.final==='MATCH'?'✓ ':ids.size?'':'○ ');add(line,'bdi',p.name);line.append(' · ');add(line,'bdi',ids.size+'/'+sections.length)
+  const missing=sections.map(s=>s.id).filter(i=>!ids.has(i));add(item,'small',p.worker);add(item,'small',missing.length?t('remain',{n:missing.join(', ')}):t(FINAL[p.final]))
  }
- if(role==='master'){
-  const issued=add(main,'details',''),list=(add(issued,'summary','История выдачи QR-кодов'),add(issued,'div',''))
-  issued.ontoggle=()=>{if(issued.open)loadIssues(list)}
+ if(master){
+  const d=add(main,'details','');add(d,'summary',t('siteQr'));const box=add(d,'div','');d.ontoggle=()=>{if(d.open&&!box.childNodes.length)siteQr(box,'show')}
+  recovery(main,active)
+  const issued=add(main,'details','');add(issued,'summary',t('issueLog'));const log=add(issued,'div','');issued.ontoggle=()=>{if(issued.open)loadIssues(log)}
+  erasing(main,people)
  }
- const history=add(main,'details','')
- add(history,'summary','История подтверждений')
- for(const e of [...entries].reverse()){
- const c=add(history,'article');add(c,'strong',e.worker+' · '+(e.version===version?sections[e.section-1].title.ru:'Раздел '+e.section))
- add(c,'small',new Date(e.received).toLocaleString('ru-RU')+' · '+e.lang+' · '+e.version)
- }
- return}
- const box=add(main,'article','')
- if(data.codeLocked){add(box,'p','Личный код заблокирован. Чтобы подтверждать дальше, задайте новый код.');codeForm(box,'recover')}
- else if(data.codeSet){const input=codeField(box,'Личный код (6 цифр) для подтверждения','code',6);input.style.webkitTextSecurity='disc';input.value=code;input.oninput=()=>{code=input.value};add(box,'p','Сначала введите код здесь. Затем откройте раздел ниже и нажмите в нём «Подтвердить прочтение». Без этой кнопки код не проверяется.');const forgot=add(box,'details','');add(forgot,'summary','Забыли личный код?');codeForm(forgot,'recover')}
- else if(data.canSetCode)codeForm(box,'setcode')
- else add(box,'p','Личный код ещё не задан. Сначала войдите по паролю и задайте его.')
- const select=add(main,'select','')
- for(const l of Object.keys(sections[0].content))select.add(new Option(new Intl.DisplayNames([l],{type:'language'}).of(l),l))
- select.value=lang;select.onchange=()=>{lang=select.value;render()}
+ const history=add(main,'details','');add(history,'summary',t('history'))
+ for(const e of [...entries].reverse()){const c=add(history,'article','');add(c,'strong',names[e.worker]||e.worker).dir='auto';add(c,'div',e.section+(e.version===version?' · '+sections[e.section-1].title[lang]:''));add(c,'small',when(e.received)+' · '+(NAMES[e.lang]||e.lang));add(c,'small',e.version).dir='ltr'}
+}
+// ---- Worker
+async function sendFinal(photo,button){
+ const ticket=epoch;button.disabled=true;say('wait')
+ try{const result=await post(MOBILE,{op:'final',version,photo});if(ticket!==epoch)return;if(result.final==='NONE'||result.final==='MISMATCH')throw Error();data=result;render();say('finalWait')}
+ catch(e){if(ticket===epoch)say(PROBLEM[e.code]||'retry')}
+ finally{button.disabled=false}
+}
+function renderWorker(){
+ const {status,name,scope,final}=data
+ if(status==='REJECTED'){add(main,'p',t('returned',{r:t(REASONS[data.reason]||'rOther')}));registration(main,data);return}
+ add(main,'h1',t(status==='PENDING'?'pending':'mine'));person(main,{name,worker:data.worker},scope);add(main,'small',t('deviceNote'))
+ if(status==='PENDING'){add(main,'article',t('pendingHelp'));return}
+ const waiting=queue().map(q=>q.section),done=sections.filter(s=>isDone(s.id)).length,box=add(main,'article','')
+ add(box,'strong',t('done',{n:done,m:sections.length}));const bar=add(box,'progress','');bar.max=sections.length;bar.value=done
+ if(done<sections.length)add(box,'small',t('autosave'))
+ else if(final==='MATCH')add(box,'p','✓ '+t('complete'))
+ else if(final==='WAITING')add(box,'p',t('finalWait'))
+ else camera(box,(final==='MISMATCH'?t('finalRedo')+' ':t('finalAsk')+' ')+t('photoNote'),sendFinal)
+ const next=sections.find(s=>!isDone(s.id)&&!waiting.includes(s.id))
  for(const s of sections){
- const d=add(main,'details',''),done=entries.some(e=>e.section===s.id&&e.version===version)
- d.dir=['ar','he'].includes(lang)?'rtl':'ltr'
- add(d,'summary',(done?'✓ ':'')+s.id+' · '+s.title[lang])
+ const d=add(main,'details',''),ok=isDone(s.id),waits=waiting.includes(s.id);d.open=s===next
+ add(d,'summary',(ok?'✓ ':waits?'⏳ ':'')+s.id+' · '+s.title[lang])
  for(const [k,v] of Object.entries(s.content[lang])){
- if(k!=='intro')add(d,'strong',({allowed:'Разрешено',forbidden:'Запрещено',ppe:'Средства защиты',preCheck:'До начала работы',stopWork:'Остановка работ',contact:'Контакты'})[k]||k)
+ if(k!=='intro')add(d,'strong',t(k))
  for(const line of [v].flat())add(d,'p',line)
  }
- if(!done&&data.codeSet&&!data.codeLocked)add(d,'button','Подтвердить прочтение · ТЕСТ').onclick=()=>sync(s.id)
- }}
+ if(waits)add(d,'small',t('queued'))
+ else if(!ok)add(d,'button',t('confirm')).onclick=()=>confirmSection(s.id)
+ }
+}
+function render(){stopCamera();main.replaceChildren();if(data.role==='worker')renderWorker();else renderJournal()}
 form.hidden=true
 try{const r=await fetch('./sections.json',{cache:'no-store'});const raw=await r.arrayBuffer()
 version=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('')
-sections=JSON.parse(new TextDecoder().decode(raw));if(sections.length!==16)throw Error();form.hidden=false;window.addEventListener('hashchange',enterByQr);enterByQr()}
-catch{say('Тексты недоступны. Вход приостановлен.')}
+sections=JSON.parse(new TextDecoder().decode(raw));if(sections.length!==16)throw Error();form.hidden=false;window.addEventListener('hashchange',enterByLink)}
+catch{sections=null;say('textsFail')}
+if(sections&&!await enterByLink()&&memory.get(KEY))resume()
 </script></html>
-
