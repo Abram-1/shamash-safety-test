@@ -9,6 +9,7 @@
 "WORK_PERMIT":{"words":["היתר עבודה","היתר העסקה","אשרת עבודה","רישיון עבודה","ב/1","work permit","work visa","b/1","разрешение на работу"]},
 "IDENTITY":{"words":["דרכון","תעודת זהות","passport","identity card","паспорт","удостоверение личности"]}
 },
+"titled":{"DRIVING":["רישיון נהיגה","רשיון נהיגה","driving licence","driving license","driver licence","driver license","driver's license","водительское удостоверение","водительские права"]},
 "dates":{
 "expires":["בתוקף עד","תוקף עד","תאריך תפוגה","בתוקף","תוקף","פג תוקף","valid until","valid to","valid thru","expiry","expires","expiration","date of expiry","действительно до","действителен до","срок действия"],
 "issued":["תאריך הנפקה","תאריך ההנפקה","הונפק","ניתן ביום","תאריך ההדרכה","תאריך הדרכה","date of issue","issue date","issued on","issued","training date","дата выдачи","выдано"],

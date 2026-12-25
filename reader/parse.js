@@ -63,6 +63,7 @@ export function paper(text,words){
  const rows=plain(text).split('\n').map(s=>s.trim()).filter(Boolean),all=rows.join(' '),out={cats:[]}
  const score=Object.entries(words.kinds).map(([id,k])=>[id,k.words.filter(w=>has(all,w)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);if(score.length)out.kind=score[0][0]
  if(out.kind)out.cats=Object.entries(words.kinds[out.kind].cats||{}).filter(([,w])=>w.some(x=>has(all,x))).map(x=>x[0])
+ else{const own=Object.entries(words.titled||{}).find(([,list])=>list.some(w=>has(all,w)));if(own)out.titled=own[0]}
  // A word that fits several categories marks none of them: the manager is told and chooses.
  const ask=(words.kinds[out.kind]?.ask||[]).filter(a=>a.words.some(w=>has(all,w))&&!a.cats.some(c=>out.cats.includes(c))).flatMap(a=>a.cats);if(ask.length)out.ask=ask
  // A date belongs to the nearest label before it in the same row, or alone in the row before.
