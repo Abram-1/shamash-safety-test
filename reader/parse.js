@@ -23,6 +23,8 @@ const real=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&!Number.isNaN(Date.parse(d))&&new Dat
 const until=s=>{const d='20'+s.slice(0,2)+'-'+s.slice(2,4)+'-'+s.slice(4,6);return real(d)?d:''}
 // Empty places at the end are often misread as K, L or C: only what stands before the second gap is a name.
 const names=s=>{const [a,b='']=s.split(/<{2,}/);return [b,a].map(x=>letters(x).split('<').filter((w,i)=>w.length>1||i===0&&w).join(' ')).filter(Boolean).join(' ')}
+// The signs between the names are misread as K, C or L and stick to the next name ("<<TEST" as "KTEST"). These readings only help to find the name of the card.
+const also=s=>s.split(/<+/).map(letters).flatMap(w=>{const n=/^[KCL]*/.exec(w)[0].length;return Array.from({length:Math.min(n,3)},(_,i)=>w.slice(i+1)).filter(x=>x.length>1)}).join(' ')
 function lines(text){return text.toUpperCase().split(/\n/).map(l=>l.replace(/[«‹＜]/g,'<').replace(/\s/g,'').replace(/[^A-Z0-9<]/g,'')).filter(l=>l.length>=20)}
 const fit=(l,n)=>l.length>=n?l.slice(0,n):l.padEnd(n,'<')
 export function machine(text){
@@ -33,13 +35,13 @@ export function machine(text){
   if(n===30){
    const [a,b,c]=g.map(l=>fit(l,30));if(!/^[ACI1]/.test(a))continue
    const number=mend(a.slice(5,14),a[14]),e=numeric(b.slice(8,14)),end=digit(e)===+numeric(b[14])?until(e):''
-   offer({type:'ID_CARD',country:country(letters(a.slice(2,5))),number:number.replace(/</g,''),expires:end,name:names(c),sure:(number?2:0)+(end?1:0)})
+   offer({type:'ID_CARD',country:country(letters(a.slice(2,5))),number:number.replace(/</g,''),expires:end,name:names(c),also:also(c),sure:(number?2:0)+(end?1:0)})
   }else{
    const [a,b]=g.map(l=>fit(l,n)),kind=a[0];if(!/[PACIV]/.test(kind)&&!/^.<[A-Z]{3}/.test(a))continue
    // The second line proves itself: the birth date must agree with its own digit, else these are not machine lines.
    const born=numeric(b.slice(13,19));if(digit(born)!==+numeric(b[19]))continue
    const number=mend(b.slice(0,9),b[9]),e=numeric(b.slice(21,27)),end=digit(e)===+numeric(b[27])?until(e):''
-   offer({type:n===44&&kind!=='V'?'PASSPORT':kind==='P'?'PASSPORT':kind==='V'?'':'ID_CARD',visa:kind==='V',country:country(letters(a.slice(2,5)))||country(letters(b.slice(10,13))),number:number.replace(/</g,''),expires:end,name:names(a.slice(5)),sure:(number?2:0)+(end?1:0)})
+   offer({type:n===44&&kind!=='V'?'PASSPORT':kind==='P'?'PASSPORT':kind==='V'?'':'ID_CARD',visa:kind==='V',country:country(letters(a.slice(2,5)))||country(letters(b.slice(10,13))),number:number.replace(/</g,''),expires:end,name:names(a.slice(5)),also:also(a.slice(5)),sure:(number?2:0)+(end?1:0)})
   }
  }
  return best
@@ -61,6 +63,8 @@ export function paper(text,words){
  const rows=plain(text).split('\n').map(s=>s.trim()).filter(Boolean),all=rows.join(' '),out={cats:[]}
  const score=Object.entries(words.kinds).map(([id,k])=>[id,k.words.filter(w=>has(all,w)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);if(score.length)out.kind=score[0][0]
  if(out.kind)out.cats=Object.entries(words.kinds[out.kind].cats||{}).filter(([,w])=>w.some(x=>has(all,x))).map(x=>x[0])
+ // A word that fits several categories marks none of them: the manager is told and chooses.
+ const ask=(words.kinds[out.kind]?.ask||[]).filter(a=>a.words.some(w=>has(all,w))&&!a.cats.some(c=>out.cats.includes(c))).flatMap(a=>a.cats);if(ask.length)out.ask=ask
  // A date belongs to the nearest label before it in the same row, or alone in the row before.
  const label=s=>{let best='',at=-1;for(const [k,list] of Object.entries(words.dates))for(const w of list){const i=s.lastIndexOf(plain(w));if(i>at){at=i;best=k}}return best}
  const found=[]
