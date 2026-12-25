@@ -3,7 +3,7 @@
 <style>
 :root{--ink:#14233f;--soft:#56677f;--line:#e1e7f0;--navy:#0b1f42;--blue:#1f5fbf;--gold:#f5b81f}
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}html{scroll-padding-top:110px}
-body{font:500 16px/1.42 "Segoe UI","Noto Sans",system-ui,sans-serif;color:var(--ink);background:#f3f6fa;min-height:100vh}
+body{font:500 16px/1.42 "Segoe UI","Noto Sans",system-ui,sans-serif;color:var(--ink);background:#f3f6fa;min-height:calc(100vh/var(--k,1))}
 .strip{background:#fff3cf;color:#5c4300;font-size:13.5px;font-weight:600;text-align:center;padding:7px 12px}
 h1{font-size:26px;line-height:1.2}h2{font-size:19px;line-height:1.3}small{display:block;font-size:14.5px;color:var(--soft);overflow-wrap:anywhere}strong{overflow-wrap:anywhere}
 button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:12px;min-height:50px;padding:8px 18px;width:100%;background:var(--blue);color:#fff;font-weight:700;line-height:1.2;overflow-wrap:anywhere}button:disabled{opacity:.6}
@@ -86,15 +86,23 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulati
 @media(max-width:700px){body{font-size:18px}h1{font-size:25px}h2{font-size:20px}small,.ev bdi,.event bdi,.table table{font-size:16px}.strip{font-size:14.5px}.tag{font-size:15.5px}.big{font-size:23px}.site h1{font-size:25px}.pcol small,#brand small{font-size:15px}button{min-height:54px}
  header{gap:8px!important}body header .hl{flex:0 1 135px}.entry header .hl{flex:0 1 180px}header .em{flex:none}header select{margin-inline-start:auto;font-size:16px}#me{flex:none}
  .manager .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.manager .stats button{font-size:15.5px;padding:10px 4px}.stats strong{font-size:26px}.stats .i3 svg{width:40px;height:40px}.tiles span{height:38px;font-size:16px}.item button{font-size:16px}
- #brand strong{font-size:min(25px,6.6vw)}#brand span{font-size:min(17px,4.8vw)}.door summary strong{font-size:22px}.door summary small,.first{font-size:17px}#tabs button{font-size:12.5px;overflow-wrap:anywhere}}
+ #brand strong{font-size:min(25px,calc(6.6vw/var(--k,1)))}#brand span{font-size:min(17px,calc(4.8vw/var(--k,1)))}.door summary strong{font-size:22px}.door summary small,.first{font-size:17px}#tabs button{font-size:12.5px;overflow-wrap:anywhere}}
 @media(max-width:700px){body header .hl{background-size:min(115px,86%) auto!important}.entry header .hl{background-size:min(153px,86%) auto!important}header select{padding:0 2px}.entry header select{max-width:104px}}
 @media(max-width:350px){#tabs{padding-inline:0}#tabs button{font-size:11px;letter-spacing:-.25px}header{gap:5px!important}#me{width:36px}.manager header .hl{flex-basis:98px}.entry #brand{gap:10px}.fact{gap:2px 8px!important}}
 /* 07 */
-.auto{border-color:var(--gold);background:#fffaf0}.told{background:#e7f5ec;color:#14532d;border-radius:12px;padding:10px 14px}video.wide{width:100%;max-width:none;max-height:70vh;aspect-ratio:auto;object-fit:contain;border-radius:12px;border:3px solid var(--gold);background:#000}.said{background:#fff0c2;border-radius:6px;box-shadow:0 0 0 4px #fff0c2}#sheet{display:none}.rows>button+button{margin-top:10px}.rows>button+small{margin-top:8px}.shoot{display:flex;flex-direction:column;gap:10px}.shoot+div{margin-top:12px}
+.auto{border-color:var(--gold);background:#fffaf0}.told{background:#e7f5ec;color:#14532d;border-radius:12px;padding:10px 14px}video.wide{width:100%;max-width:none;max-height:calc(70vh/var(--k,1));aspect-ratio:auto;object-fit:contain;border-radius:12px;border:3px solid var(--gold);background:#000}.said{background:#fff0c2;border-radius:6px;box-shadow:0 0 0 4px #fff0c2}#sheet{display:none}.rows>button+button{margin-top:10px}.rows>button+small{margin-top:8px}.shoot{display:flex;flex-direction:column;gap:10px}.shoot+div{margin-top:12px}
 @media print{body.printing>*:not(#sheet){display:none!important}body.printing #sheet{display:block;visibility:visible;color:#000}body.printing #sheet *{visibility:visible}#sheet h2{margin:14px 0 6px}#sheet .card{box-shadow:none;padding:0}#sheet .table{overflow:visible}#sheet table{width:100%;border-collapse:collapse;font-size:13px}#sheet td,#sheet th{border:1px solid #888;padding:4px 6px;text-align:start}#sheet tr{break-inside:avoid}.signs{display:flex;gap:40px;margin-top:36px}.signs>div{flex:1}}
 
 /* 07.1 */ @media print{html,body,#shell,#work,main,#main{background:#fff!important}}
 </style>
+<script>
+// A phone whose browser asks for the "desktop site" lays the page out about 980 wide and shrinks it. The page is enlarged back to the width of the phone, and the width rules are counted from that width. Tablets and computers are left alone.
+{const wide=innerWidth,tall=innerHeight,rules=[];for(const s of document.styleSheets)for(const r of s.cssRules)if(r.media&&/width/.test(r.media.mediaText))rules.push([r.media,r.media.mediaText]);
+ const fit=()=>{const touch=navigator.maxTouchPoints>0,small=Math.min(screen.width,screen.height)<600,real=small?screen.width:tall/wide>1.6&&/X11; Linux/.test(navigator.userAgent)?400:0
+  const k=touch&&real&&wide>=900&&wide/real>1.3?wide/real:1,html=document.documentElement;html.style.zoom=k===1?'':k;html.style.setProperty('--k',k)
+  for(const [m,text] of rules)m.mediaText=k===1?text:text.replace(/([\d.]+)px/g,(_,n)=>n*k+'px')}
+ fit();screen.orientation?.addEventListener('change',()=>setTimeout(fit,300))}
+</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fc6ff"/><stop offset="1" stop-color="#1f63d2"/></linearGradient><linearGradient id="gD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f86d8"/><stop offset="1" stop-color="#163f8c"/></linearGradient><linearGradient id="gY" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe28a"/><stop offset="1" stop-color="#e79a08"/></linearGradient><linearGradient id="gW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#bccfe9"/></linearGradient><linearGradient id="gG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fe0a5"/><stop offset="1" stop-color="#168246"/></linearGradient><linearGradient id="gR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9d90"/><stop offset="1" stop-color="#cf3526"/></linearGradient></defs></svg>
 <p class="strip" data-t="test"></p>
 <div id="shell"><nav id="side" hidden></nav><div id="work">
